@@ -68,6 +68,7 @@ map.on('moveend', () => {
     showDots();
     setHeader();
   }
+  if (VIEW === 'age') showBuildings();
 });
 map.on('zoom', () => {
   if (map.getZoom() >= FINEZ - 0.8) loadFine();

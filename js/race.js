@@ -369,6 +369,13 @@ function updateRaceLegend() {
     `<p class="note">All groups except Hispanic or Latino are non-Hispanic; Hispanic or Latino people can be of any race. One dot for every ${perText} at this zoom, placed at random inside its Census block (in cities, a street block), so a dot marks a block, not a home.</p>`;
 }
 
+// the deck.gl layer on top of the map (race dots, buildings)
+function ensureDeck() {
+  if (deckOverlay) return;
+  deckOverlay = new deck.MapboxOverlay({ interleaved: false, layers: [] });
+  map.addControl(deckOverlay);
+}
+
 // start (or refresh) the dot map for the current view
 async function showDots() {
   if (!RACE_META) {
@@ -376,10 +383,7 @@ async function showDots() {
     RACE_META.people = Object.values(RACE_META.totals).reduce((a, b) => a + b, 0);
     setHeader();
   }
-  if (!deckOverlay) {
-    deckOverlay = new deck.MapboxOverlay({ interleaved: false, layers: [] });
-    map.addControl(deckOverlay);
-  }
+  ensureDeck();
   for (const [k, u] of wantedDots()) loadDotFile(k, u);
   if (dotLevel() === 2) {
     if (!DOTS.size) loadDotFile('0', 'd/0.wasm'); // something to show while block tiles load

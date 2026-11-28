@@ -43,6 +43,7 @@ function valueOfK(k) {
 // the areas whose center is in view and that have a value for the current measure.
 // (Block groups: tract records stand in below FINEZ, block-group records above it.)
 function inView() {
+  if (VIEW === 'age' && BLDG_ON) return bldgInView();
   const b = map.getBounds(),
     w = b.getWest(),
     e = b.getEast(),
@@ -87,6 +88,8 @@ function minStep(m, b) {
 */
 function fitBreaks() {
   for (const m in MEASURES) BR[m] = MEASURES[m].breaks.slice();
+  // single buildings span far more years than area medians, so they get their own national scale
+  if (BLDG_ON) BR.built = BUILDING_BREAKS.slice();
   FITTED = false;
   if (!ALL || !FIT) return;
 
@@ -144,5 +147,6 @@ function applyMeasure() {
   applyHatch();
   syncRange();
   applyRange();
+  if (BLDG_ON) renderBuildings();
   drawHist();
 }

@@ -19,6 +19,7 @@ Live map: https://jakekatz1.github.io/us-home-values/
 | `js/range.js` | The two-handle "highlight a range" slider |
 | `js/panel.js` | The panel's title, legend histogram and notes; switching views |
 | `js/race.js` | The race dot map: one dot per person up close, placed inside each Census block |
+| `js/buildings.js` | The Age view zoomed in on a covered metro: every building colored by its year built |
 | `js/tooltip.js` | The hover box |
 | `js/labels.js` | City names (when the street map is off) |
 | `js/search.js` | Go to a ZIP code or city |
@@ -29,5 +30,6 @@ Census and FBI downloads; see "About the data" on the page for sources.
 Open `index.html` through any static web server (GitHub Pages serves it as is; opening the file directly won't load the data).
 
 Data: Zillow Research (ZHVI, ZORI); US Census Bureau (American Community Survey 2020–2024, 2020 Census redistricting
-data, 2020 ZIP Code Tabulation Areas, tract and block group boundaries, 2024 Gazetteer); FBI Crime Data Explorer (2025).
+data, 2020 ZIP Code Tabulation Areas, tract and block group boundaries, 2024 Gazetteer); FBI Crime Data Explorer (2025); building years from New York City, Chicago, Philadelphia, Washington DC,
+Maricopa County, Miami-Dade County, Texas (TxGIO StratMap) and California and Texas county assessors.
 Map tiles: OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors.

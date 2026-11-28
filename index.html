@@ -146,6 +146,13 @@
         <details>
           <summary>What's new</summary>
           <p>
+            <strong>v13</strong>, Nov 28, 2026: the Age view shows every building's own year when you zoom in on New York,
+            Los Angeles, Chicago, Dallas–Fort Worth, Houston, Washington, Philadelphia, Miami, Phoenix, the Bay Area and
+            the California coast: 11.1 million buildings from city and county property records, each a dot sized to its
+            footprint. Elsewhere it keeps the area medians. (Website only: the building data is too large for the
+            claude.ai version.)
+          </p>
+          <p>
             <strong>v12</strong>, Nov 12, 2026: the page's code is reorganized into separate, commented files (layout,
             styles, and one script per feature). Nothing changes on the map.
           </p>
@@ -243,9 +250,9 @@
           <p>
             <strong>Age of homes</strong> is table B25035 (median year structure built), American Community Survey
             2020–2024 5-year estimates: the year by which half of an area's housing units had been built, as reported by
-            residents. 1939 or earlier is the survey's oldest category. It covers homes only and is an area median;
-            there is no national source of build years for individual buildings.
+            residents. 1939 or earlier is the survey's oldest category. It covers homes only and is an area median.
           </p>
+          <p><strong>Single buildings</strong> (zoomed in on a covered metro, Age view): year built from city and county property records. New York City and Chicago: building outlines with their construction year (NYC Building Footprints; City of Chicago Building Footprints). Philadelphia: Office of Property Assessment properties. Washington, DC: the assessor's residential, commercial and condominium records, placed on their lots. Phoenix: Maricopa County Assessor parcels. Dallas–Fort Worth: Tarrant, Collin and Denton county parcels from the TxGIO StratMap collection (Dallas County publishes no years). Miami: Miami-Dade Property Appraiser parcels. Los Angeles, Orange, the Bay Area, Santa Clara and the Central Coast, and Houston (Harris and Montgomery): county assessor rolls matched to building outlines, from the earlier building-age maps. Atlanta is missing: Fulton, DeKalb and Cobb counties publish no year built. Where a source gives a lot or property and not a building, the dot sits at the lot's center and its size comes from the living area; faded dots have an estimated year or one that couldn't be tied to the building. Assessor years can be the year of a major rebuild, and old buildings are sometimes given round estimated years.</p>
           <p>
             <strong>Commute</strong> is table B08301 (means of transportation to work), American Community Survey
             2020–2024 5-year estimates: how workers aged 16 and over usually got to work in the survey week, as a share
@@ -284,7 +291,7 @@
           </p>
           <p><strong>Street map</strong>: OpenFreeMap's Liberty style, built from OpenStreetMap data (© OpenStreetMap contributors, OpenMapTiles). The colors sit on it see-through, below its roads and names; the color-strength slider also fades the roads, so stronger colors mean fainter roads.</p>
           <p>
-            Data downloaded November 12, 2026: Zillow Research public data (files.zillowstatic.com), Census ACS summary file and
+            Data downloaded November 28, 2026: Zillow Research public data (files.zillowstatic.com), Census ACS summary file and
             2020 Census redistricting files (www2.census.gov), FBI Crime Data Explorer, 2020 cartographic boundaries and
             the 2024 Gazetteer of places. Zillow data © Zillow, used under its research data terms.
           </p>
@@ -310,6 +317,7 @@
     <script src="js/range.js"></script>
     <script src="js/panel.js"></script>
     <script src="js/race.js"></script>
+    <script src="js/buildings.js"></script>
     <script src="js/tooltip.js"></script>
     <script src="js/labels.js"></script>
     <script src="js/search.js"></script>

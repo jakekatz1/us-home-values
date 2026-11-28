@@ -142,6 +142,14 @@ function onMouseMove(e) {
     tip.style.display = 'none';
     return;
   }
+  const building = VIEW === 'age' ? buildingTip(e.point) : null;
+  if (building) {
+    map.getCanvas().style.cursor = 'crosshair';
+    tip.innerHTML = building;
+    tip.style.display = 'block';
+    placeTip(e.point);
+    return;
+  }
   const layers = LAYERS.map((s) => s + '-fill').filter((l) => map.getLayer(l));
   const f = map.queryRenderedFeatures(e.point, { layers })[0];
 
@@ -168,12 +176,16 @@ function onMouseMove(e) {
   tip.innerHTML = tipHtml(f.properties);
   tip.style.display = 'block';
 
-  // keep the box on screen
+  placeTip(e.point);
+}
+
+// keep the box on screen
+function placeTip(point) {
   const r = tip.getBoundingClientRect();
-  let x = e.point.x + 14,
-    y = e.point.y + 14;
-  if (x + r.width > innerWidth - 8) x = e.point.x - r.width - 14;
-  if (y + r.height > innerHeight - 8) y = e.point.y - r.height - 14;
+  let x = point.x + 14,
+    y = point.y + 14;
+  if (x + r.width > innerWidth - 8) x = point.x - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = point.y - r.height - 14;
   tip.style.left = x + 'px';
   tip.style.top = y + 'px';
 }

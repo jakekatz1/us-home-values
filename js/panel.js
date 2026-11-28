@@ -147,7 +147,7 @@ function histogramSVG(vis) {
     const dim = (i + 1) / NC <= ka || i / NC > kb ? ' opacity="0.22"' : '';
     const h = max ? Math.max(c ? 2 : 0, (c / max) * H) : 0;
     const hs = max ? (striped[i] / max) * H : 0;
-    s += `<rect x="${i * bw + 1}" y="${H - h}" width="${bw - 2}" height="${h}" rx="1.5" fill="${RAMP[i]}"${dim}><title>${c.toLocaleString()} ${DATASETS[DS].many}</title></rect>`;
+    s += `<rect x="${i * bw + 1}" y="${H - h}" width="${bw - 2}" height="${h}" rx="1.5" fill="${RAMP[i]}"${dim}><title>${c.toLocaleString()} ${VIEW === 'age' && BLDG_ON ? 'buildings (sampled)' : DATASETS[DS].many}</title></rect>`;
     if (hs > 0.5) s += `<rect x="${i * bw + 1}" y="${H - hs}" width="${bw - 2}" height="${hs}" fill="url(#hp)"/>`;
   });
 
@@ -183,12 +183,23 @@ function legendText(vis) {
     : '';
   const areaWord = DS === 'zip' ? 'ZIP' : DS === 'tract' || zoomedOutBg ? 'tract' : 'block group';
 
+  if (measure === 'built' && BLDG_ON) {
+    return [
+      med ? String(Math.round(med)) : '—',
+      `median year built, buildings in view<br>county and city property records`,
+      scale +
+        ` Each dot is one building (or one property where the records have no outline), sized to its footprint and colored by the year it was built. Faded dots have an estimated year or one that couldn't be confirmed. Building records cover ${bldgMetroList()}; the faint colors underneath are area medians.`,
+    ];
+  }
   if (measure === 'built') {
+    const zoomIn =
+      HAS_BUILDINGS && BLDG_META ? ` <b>Zoom in</b> on ${bldgMetroList()} to see every building's own year.` : '';
     return [
       med ? yr(med) : '—',
       `median ${U.one} in view, median year homes were built<br>Census survey, 2020–2024`,
       scale +
-        ` The year by which half of an area's homes (houses and apartments, lived-in or vacant) had been built, as residents reported it. Purple is oldest; "1939 or earlier" is the oldest answer the survey records. This is homes only, by area, not building by building.` +
+        ` The year by which half of an area's homes (houses and apartments, lived-in or vacant) had been built, as residents reported it. Purple is oldest; "1939 or earlier" is the oldest answer the survey records.` +
+        zoomIn +
         zoomNote,
     ];
   }
@@ -339,6 +350,8 @@ function setView(v) {
   applyHatch();
   if (race) showDots();
   else hideDots();
+  if (v === 'age') showBuildings();
+  else BLDG_ON = false;
 }
 
 // Prices: home value or rent

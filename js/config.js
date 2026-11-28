@@ -11,7 +11,7 @@
 // Version stamp: data files keep their names between versions, so tag every
 // local data request with this build's stamp (forces a fresh download after an update).
 // ---------------------------------------------------------------------------
-const BUILD = '11121716';
+const BUILD = '11280028';
 {
   const originalFetch = window.fetch.bind(window);
   window.fetch = (url, options) => {
@@ -86,6 +86,9 @@ const MEASURES = {
   violent: { prop: 'vr', unit: ' per 1,000', breaks: [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 4, 5, 6.5, 8, 11, 15] },
   property: { prop: 'pr', unit: ' per 1,000', breaks: [0.5, 1.5, 3, 4.5, 6, 8, 10, 12.5, 15, 18, 22, 27, 34, 45, 60] },
 };
+// the Age view zoomed in on buildings: one building's year, 1880 (deep violet) to 2021 and later (crimson)
+const BUILDING_BREAKS = [1880, 1900, 1910, 1920, 1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2008, 2015, 2021];
+
 const isCrime = (m) => m === 'violent' || m === 'property';
 const isCommute = (m) => MEASURES[m].unit === '%';
 
