@@ -3,7 +3,7 @@
 */
 
 const tip = document.getElementById('tip');
-let hoverZ = ''; // id of the outlined area
+let hoverZ = 0; // number of the outlined area (0: none)
 
 // Census figures are capped ("top-coded") at both ends
 const valueText = (p) => (p.v >= 2000001 ? '$2,000,000+' : p.v <= 9999 ? '$9,999 or less' : fmt$(p.v));
@@ -17,7 +17,6 @@ const tipRow = (label, value) => `<div class="row"><span>${label}</span><b>${val
 const tipNote = (text) => `<div class="src">${text}</div>`;
 
 function tipHtml(p) {
-  p = Object.assign({}, BYZ.get(p.z) || {}, p); // the map only carries the id; the numbers come from BYZ
   if (DS === 'crime') return tipCrime(p);
 
   const title = tipTitle(
@@ -153,27 +152,22 @@ function onMouseMove(e) {
   const layers = LAYERS.map((s) => s + '-fill').filter((l) => map.getLayer(l));
   const f = map.queryRenderedFeatures(e.point, { layers })[0];
 
-  const z = f ? f.properties.z : '';
+  const z = f ? f.id : 0;
   if (z !== hoverZ) {
-    const outline = (id, on) => {
-      if (!id) return;
-      if (map.getSource(DS + '-c')) map.setFeatureState({ source: DS + '-c', id }, { h: on });
-      const p = BYZ.get(id),
-        s = p && sourceOfState(p.t);
-      if (s) map.setFeatureState({ source: s, id }, { h: on });
-    };
+    const outline = (id, on) => id && setAreaState(id, { h: on });
     outline(hoverZ, false);
     hoverZ = z;
     outline(z, true);
   }
 
-  if (!f) {
+  const p = f && BYZ.get(f.id);
+  if (!p) {
     tip.style.display = 'none';
     map.getCanvas().style.cursor = '';
     return;
   }
   map.getCanvas().style.cursor = 'crosshair';
-  tip.innerHTML = tipHtml(f.properties);
+  tip.innerHTML = tipHtml(p);
   tip.style.display = 'block';
 
   placeTip(e.point);

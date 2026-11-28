@@ -11,7 +11,7 @@
 // Version stamp: data files keep their names between versions, so tag every
 // local data request with this build's stamp (forces a fresh download after an update).
 // ---------------------------------------------------------------------------
-const BUILD = '11280028';
+const BUILD = '11280258';
 {
   const originalFetch = window.fetch.bind(window);
   window.fetch = (url, options) => {
@@ -104,30 +104,15 @@ const COMMUTE_BUTTONS = [
 // ---------------------------------------------------------------------------
 // Area sets ("datasets"). Each has:
 //   pts     numbers for every area (one row each; unpacked by unpackPts in data.js)
-//   coarse  simplified national shapes, shown when zoomed out
-//   dir     detailed shapes, one file per state, loaded when zoomed in
+//   meta    per-state bounding boxes and notes (from its make_*.py script)
+// Their shapes are vector tiles, v/<set>/ (see tiles.js).
 // ---------------------------------------------------------------------------
 const DATASETS = {
-  zip: { pts: 'pts.wasm', coarse: 'zips.wasm', dir: 's/', one: 'ZIP', many: 'ZIPs' },
-  tract: { pts: 't/pts.wasm', coarse: 't/coarse.wasm', dir: 't/s/', one: 'tract', many: 'tracts', meta: 't/meta.json' },
-  bg: {
-    pts: 'g/pts.wasm',
-    coarse: 't/coarse.wasm',
-    dir: 'g/s/',
-    one: 'block group',
-    many: 'block groups',
-    meta: 'g/meta.json',
-  },
-  crime: {
-    pts: 'c/pts.wasm',
-    coarse: 'c/coarse.wasm',
-    dir: 'c/s/',
-    one: 'police area',
-    many: 'police areas',
-    meta: 'c/meta.json',
-  },
+  zip: { pts: 'pts.wasm', one: 'ZIP', many: 'ZIPs' },
+  tract: { pts: 't/pts.wasm', one: 'tract', many: 'tracts', meta: 't/meta.json' },
+  bg: { pts: 'g/pts.wasm', one: 'block group', many: 'block groups', meta: 'g/meta.json' },
+  crime: { pts: 'c/pts.wasm', one: 'police area', many: 'police areas', meta: 'c/meta.json' },
 };
 
-// below this zoom, the coarse national shapes are drawn; above it, each state's detailed shapes
-// (block groups: tracts are shown below it)
-const FINEZ = 7;
+// below this zoom the tiles hold simplified national shapes (block groups: tracts); above it, detailed ones
+const FINEZ = 7; // 7 on the website; 8 on claude.ai (smaller files)

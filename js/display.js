@@ -42,8 +42,7 @@ function applyAreaLayerStyle() {
   for (const id of LAYERS) {
     if (map.getLayer(id + '-fill')) map.setPaintProperty(id + '-fill', 'fill-opacity', fillOpacity());
     if (map.getLayer(id + '-line')) map.setPaintProperty(id + '-line', 'line-opacity', lineOpacity());
-    if (map.getLayer(id + '-hatch'))
-      map.setPaintProperty(id + '-hatch', 'fill-opacity', Math.min(1, colorOpacity() + 0.1));
+    if (map.getLayer(id + '-hatch')) map.setPaintProperty(id + '-hatch', 'fill-opacity', hatchOpacity());
     if (map.getLayer(id + '-hover')) map.setPaintProperty(id + '-hover', 'line-color', DARK ? '#ffffff' : '#1b1f27');
   }
   if (map.getLayer('states-line')) map.setPaintProperty('states-line', 'line-color', DARK ? '#9aa1b0' : '#6f7686');

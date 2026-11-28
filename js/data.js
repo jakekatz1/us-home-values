@@ -24,6 +24,20 @@ const blobURL = (url) =>
     .then((b) => gunzip(b).blob())
     .then((b) => URL.createObjectURL(b));
 
+// an area's id -> the number its shape carries in the map tiles (same rule as num_id in make_tiles.py):
+// police areas 'c123' -> 123; block groups (12 digits) + 10^12, so they never equal a tract's number
+const areaNum = (z) => (z[0] === 'c' ? +z.slice(1) : +z + (z.length === 12 ? 1e12 : 0));
+
+// once the map has read a blob: URL's source, let the browser free the blob
+function freeBlobWhenLoaded(sourceId, url) {
+  const done = (e) => {
+    if (e.sourceId !== sourceId || !e.isSourceLoaded) return;
+    map.off('sourcedata', done);
+    URL.revokeObjectURL(url);
+  };
+  map.on('sourcedata', done);
+}
+
 const fetchJSON = (url) => fetch(url).then((r) => r.json());
 
 /*
@@ -37,22 +51,21 @@ const fetchJSON = (url) => fetch(url).then((r) => r.json());
     block groups  as tracts, except "other%" is left out (worked out from the rest) and year built is column 21
     police areas  [id, x, y, violentRate, propertyRate, kind, name, state, bbox, population, counts, agencies, months]
 
-  Each record is { properties, _c: [x, y] (a point inside the area), _bb: bounding box }.
+  Each record is { properties, _c: [x, y] (a point inside the area) }, and for ZIPs (for search) also
+  _bb: bounding box [west, south, east, north]. Phones have little memory, so records keep only what's used, and
+  repeated words (county and state names) are stored once.
   lv marks block-group records 'g' (tract records loaded alongside them are 't').
 */
 function unpackPts(ds, rows, lv) {
-  const features = rows.map((row) => {
-    const bbox = (bb) => [
-      [bb[0], bb[1]],
-      [bb[2], bb[3]],
-    ];
-
+  const words = new Map(),
+    once = (w) => (w == null ? w : words.get(w) || (words.set(w, w), w));
+  const unpack = (row) => {
     if (ds === 'crime') {
       const [z, x, y, vr, pr, kind, name, s, bb, pop, n, ag, months] = row;
-      const props = { z, name, s, t: s, kind, pop, n, ag, months };
+      const props = { z, name, s: once(s), kind, pop, n, ag, months };
       if (vr != null) props.vr = vr;
       if (pr != null) props.pr = pr;
-      return { properties: props, _c: [x, y], _bb: bbox(bb) };
+      return { properties: props, _c: [x, y] };
     }
 
     // year built and commute shares (same columns for all three area sets)
@@ -67,22 +80,28 @@ function unpackPts(ds, rows, lv) {
 
     if (ds === 'zip') {
       const [z, x, y, v, r, rs, c, s, bb, t, vc, rm, rt, i, im] = row;
-      const props = { z, c, s, t };
+      const props = { z, c: once(c), s: once(s) };
       if (v != null) props.v = v;
       if (r != null) Object.assign(props, { r, rs });
       if (vc != null) props.vc = vc;
       if (rm != null) props.rm = rm;
       if (rt) props.rt = rt;
       if (i != null) Object.assign(props, { i, im });
-      return { properties: Object.assign(props, commute, built), _c: [x, y], _bb: bbox(bb) };
+      return { properties: Object.assign(props, commute, built), _c: [x, y], _bb: bb };
     }
 
     const [z, x, y, v, r, rs, name, s, bb, t, county, vm, rm, i, im] = row;
-    const props = { z, name, s, t, county, lv: lv || ds[0] };
+    const props = { z, name, s: once(s), county: once(county), lv: lv || ds[0] };
     if (v != null) Object.assign(props, { v, vm });
     if (r != null) Object.assign(props, { r, rs, rm });
     if (i != null) Object.assign(props, { i, im });
-    return { properties: Object.assign(props, commute, built), _c: [x, y], _bb: bbox(bb) };
-  });
+    return { properties: Object.assign(props, commute, built), _c: [x, y] };
+  };
+  // one row at a time, letting each go once unpacked (keeps the peak memory down)
+  const features = new Array(rows.length);
+  for (let i = 0; i < rows.length; i++) {
+    features[i] = unpack(rows[i]);
+    rows[i] = null;
+  }
   return { features };
 }

@@ -1,11 +1,11 @@
 /*
   map.js: the map itself and the colored areas on it.
 
-  How areas are drawn: each area set has
-    - one source of simplified national shapes ("<set>-c"), drawn below zoom FINEZ, and
-    - one source per state of detailed shapes ("<set>-s-<state>"), loaded as you zoom in on that state.
-  Every source gets four layers: -fill (the color), -hatch (stripes for Census rents), -line (optional borders)
-  and -hover (the outline under the pointer).
+  How areas are drawn: each area set is one vector-tile source (named after the set, e.g. "bg"; tiles from
+  tiles.js), with one layer "a" of shapes that carry only their id. Below FINEZ the tiles hold simplified national
+  shapes (block groups: tracts), above it the detailed ones. The source has four layers: -fill (the color),
+  -hatch (stripes for Census rents), -line (optional borders) and -hover (the outline under the pointer).
+  Only the tiles on screen are kept, which keeps phones from running out of memory.
 
   Colors are not baked into the shapes. Each area gets a "feature state" k (its position on the color ramp,
   0..1, or -1 for no data), and the paint expression below turns k into a color. So a new color scale only
@@ -73,24 +73,26 @@ function applyHatch() {
     map.getLayer(id + '-hatch') && map.setLayoutProperty(id + '-hatch', 'visibility', hatchOn() ? 'visible' : 'none');
 }
 
-// the four layers for one source of area shapes
-function addAreaLayerGroup(source, id, minzoom, maxzoom, filter) {
-  const zoomRange = {};
-  if (minzoom != null) zoomRange.minzoom = minzoom;
-  if (maxzoom != null) zoomRange.maxzoom = maxzoom;
-  const withFilter = (f) => {
-    const combined = filter ? (f ? ['all', filter, f] : filter) : f;
-    return combined ? { filter: combined } : {};
-  };
-  const shown = (on) => ({ visibility: on ? 'visible' : 'none' });
+// Census-rent stripes show only on areas whose feature state c is set (see paintClasses)
+const hatchOpacity = () => ['case', ['boolean', ['feature-state', 'c'], false], Math.min(1, colorOpacity() + 0.1), 0];
 
+// the four layers for the current area set
+function addAreaLayers() {
+  const source = DS,
+    id = DS,
+    shown = (on) => ({ visibility: on ? 'visible' : 'none' });
+  map.addSource(source, {
+    type: 'vector',
+    tiles: ['vt://' + DS + '/{z}/{x}/{y}'],
+    minzoom: 2,
+    maxzoom: VT_META[DS].maxzoom,
+  });
+  const common = { source, 'source-layer': 'a' };
   map.addLayer(
     {
-      source,
-      ...zoomRange,
+      ...common,
       id: id + '-fill',
       type: 'fill',
-      ...withFilter(null),
       layout: shown(VIEW !== 'race'),
       paint: { 'fill-color': FILL, 'fill-opacity': fillOpacity() },
     },
@@ -98,23 +100,19 @@ function addAreaLayerGroup(source, id, minzoom, maxzoom, filter) {
   );
   map.addLayer(
     {
-      source,
-      ...zoomRange,
+      ...common,
       id: id + '-hatch',
       type: 'fill',
-      ...withFilter(['==', ['get', 'rs'], 'c']),
       layout: shown(hatchOn()),
-      paint: { 'fill-pattern': 'hatch', 'fill-opacity': Math.min(1, colorOpacity() + 0.1) },
+      paint: { 'fill-pattern': 'hatch', 'fill-opacity': hatchOpacity() },
     },
     'base-over'
   );
   map.addLayer(
     {
-      source,
-      ...zoomRange,
+      ...common,
       id: id + '-line',
       type: 'line',
-      ...withFilter(null),
       layout: shown(VIEW !== 'race' && bordersOn()),
       paint: {
         'line-color': '#11151d',
@@ -125,13 +123,11 @@ function addAreaLayerGroup(source, id, minzoom, maxzoom, filter) {
     'states-line'
   );
   map.addLayer({
-    source,
-    ...zoomRange,
+    ...common,
     id: id + '-hover',
     type: 'line',
-    ...withFilter(null),
     paint: {
-      'line-color': '#ffffff',
+      'line-color': DARK ? '#ffffff' : '#1b1f27',
       'line-width': 2.5,
       'line-opacity': ['case', ['boolean', ['feature-state', 'h'], false], 1, 0],
     },
@@ -139,20 +135,12 @@ function addAreaLayerGroup(source, id, minzoom, maxzoom, filter) {
   LAYERS.push(id);
 }
 
-// national shapes: everywhere below FINEZ; above it, only in states whose detailed shapes haven't arrived yet
-function addCoarseLayers(coarseURL) {
-  map.addSource(DS + '-c', { type: 'geojson', data: coarseURL, tolerance: 0.5, maxzoom: 9, promoteId: 'z' });
-  addAreaLayerGroup(DS + '-c', DS + '-c', null, FINEZ, null);
-  addAreaLayerGroup(DS + '-c', DS + '-h', FINEZ, null, ['!', ['in', ['get', 't'], ['literal', []]]]);
-}
-
-// the source holding an area's detailed shapes, if its state is loaded
-const sourceOfState = (t) => (loadedStates.has(t) ? DS + '-s-' + t : null);
-const allSources = () => [DS + '-c', ...[...loadedStates].map((s) => DS + '-s-' + s)];
+// set a feature state on one area of the current set (id: its number, see areaNum)
+const setAreaState = (id, state) => map.setFeatureState({ source: DS, sourceLayer: 'a', id }, state);
 
 /*
   setDataset: switch the map to another set of areas ('bg', 'tract', 'zip' or 'crime').
-  Removes the current areas' layers, loads the new set's numbers and national shapes if needed, and redraws.
+  Removes the current areas' layers, loads the new set's numbers if needed, and redraws.
   interim = true leaves the area buttons as they are (used when opening on tracts before block groups arrive,
   and when the Crime view swaps in police areas).
 */
@@ -171,100 +159,44 @@ async function setDataset(ds, interim) {
   loading.textContent = 'Loading ' + names[ds] + '…';
   loading.hidden = false;
 
-  if (!DSDATA[ds] || !DSDATA[ds + 'Coarse']) await loadDataset(ds);
+  if (!DSDATA[ds]) await loadDataset(ds);
 
   // take the old areas off the map
-  if (hoverZ) hoverZ = '';
+  hoverZ = 0;
   for (const id of LAYERS)
     for (const l of ['-fill', '-hatch', '-line', '-hover']) if (map.getLayer(id + l)) map.removeLayer(id + l);
-  for (const s of allSources()) if (map.getSource(s)) map.removeSource(s);
+  if (DS && map.getSource(DS)) map.removeSource(DS);
   LAYERS.length = 0;
-  loadedStates.clear();
-  loadingStates.clear();
   K.clear();
   BYZ.clear();
 
   // put the new ones on
   DS = ds;
   ALL = DSDATA[ds];
-  for (const f of ALL.features) BYZ.set(f.properties.z, f.properties);
-  addCoarseLayers(DSDATA[ds + 'Coarse']);
+  for (const f of ALL.features) BYZ.set((f._n = areaNum(f.properties.z)), f.properties);
+  addAreaLayers();
   document.getElementById('censusRow').hidden = ds !== 'zip';
   initPanel();
   applyMeasure();
-  loadFine();
   map.once('idle', () => (loading.hidden = true));
 }
 
-// fetch an area set's numbers, national shapes and state boxes
+// fetch an area set's numbers and its metadata
 async function loadDataset(ds) {
+  await loadTileMeta();
   if (ds === 'bg') {
     // block groups are shown as tracts when zoomed out, so they need the tract data too
-    if (!DSDATA.tract) {
-      const [pts, coarse, meta] = await Promise.all([
-        gunzipJSON(DATASETS.tract.pts),
-        blobURL(DATASETS.tract.coarse),
-        fetchJSON('t/meta.json'),
-      ]);
-      DSDATA.tract = unpackPts('tract', pts);
-      DSDATA.tractCoarse = coarse;
-      TMETA = meta;
-    }
+    if (!DSDATA.tract) await loadDataset('tract');
     const [pts, meta] = await (GPRE || Promise.all([gunzipJSON(DATASETS.bg.pts), fetchJSON(DATASETS.bg.meta)]));
+    GPRE = null; // let the raw rows go
     // tract records first (lv 't', drawn when zoomed out), then block groups (lv 'g')
     if (!DSDATA.bg) DSDATA.bg = { features: DSDATA.tract.features.concat(unpackPts('bg', pts, 'g').features) };
-    DSDATA.bgCoarse = DSDATA.tractCoarse;
     GMETA = meta;
     return;
   }
   const D = DATASETS[ds];
-  const [pts, coarse, meta] = await Promise.all([
-    DSDATA[ds] ? null : gunzipJSON(D.pts),
-    blobURL(D.coarse),
-    D.meta ? fetchJSON(D.meta) : null,
-  ]);
-  if (!DSDATA[ds]) DSDATA[ds] = unpackPts(ds, pts);
-  DSDATA[ds + 'Coarse'] = coarse;
+  const [pts, meta] = await Promise.all([DSDATA[ds] ? null : gunzipJSON(D.pts), D.meta ? fetchJSON(D.meta) : null]);
+  DSDATA[ds] = DSDATA[ds] || unpackPts(ds, pts);
   if (ds === 'crime') CMETA = meta;
   if (ds === 'tract') TMETA = meta;
-}
-
-// detailed shapes: one file per state, loaded (nearest the center first) when zoomed in on it
-function loadFine() {
-  if (map.getZoom() < FINEZ - 0.8) return; // start a little early so shapes are ready when they're shown
-  const b = map.getBounds(),
-    c = map.getCenter();
-  const boxes = DS === 'zip' ? META.states : DS === 'bg' ? GMETA.states : DS === 'crime' ? CMETA.states : TMETA.states;
-  const inView = (bb) => !(bb[2] < b.getWest() || bb[0] > b.getEast() || bb[3] < b.getSouth() || bb[1] > b.getNorth());
-  const distance = (bb) => Math.hypot((bb[0] + bb[2]) / 2 - c.lng, (bb[1] + bb[3]) / 2 - c.lat);
-  const want = Object.entries(boxes)
-    .filter(([st, bb]) => !loadedStates.has(st) && !loadingStates.has(st) && inView(bb))
-    .sort((a, d) => distance(a[1]) - distance(d[1]));
-
-  const ds = DS;
-  for (const [st] of want) {
-    loadingStates.add(st);
-    blobURL(DATASETS[ds].dir + st + '.wasm')
-      .then((url) => {
-        if (ds !== DS) return; // areas were switched while this file loaded
-        const source = ds + '-s-' + st;
-        map.addSource(source, { type: 'geojson', data: url, tolerance: 0.3, maxzoom: 12, promoteId: 'z' });
-        addAreaLayerGroup(source, source, FINEZ, null, null);
-        loadedStates.add(st);
-        paintClasses(st);
-        // once drawn, hide the national shapes for this state
-        map.once('idle', () => {
-          if (ds !== DS) return;
-          const notLoaded = ['!', ['in', ['get', 't'], ['literal', [...loadedStates]]]];
-          for (const l of ['-fill', '-hatch', '-line', '-hover']) {
-            if (!map.getLayer(ds + '-h' + l)) continue;
-            map.setFilter(ds + '-h' + l, l === '-hatch' ? ['all', notLoaded, ['==', ['get', 'rs'], 'c']] : notLoaded);
-          }
-        });
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (ds === DS) loadingStates.delete(st);
-      });
-  }
 }

@@ -12,9 +12,10 @@ Live map: https://jakekatz1.github.io/us-home-values/
 | `js/config.js` | Fixed settings: color ramp, the measures each view colors by, number formats, data file names |
 | `js/state.js` | What the page is showing right now (view, measure, areas) |
 | `js/data.js` | Loading and unpacking the data files |
+| `js/tiles.js` | The area shapes as map tiles, read from a few bundle files (`v/`), so phones only hold what's on screen |
 | `js/display.js` | Background on/off, color strength, light/dark, borders |
 | `js/basemap-street.js` | The OpenStreetMap street map underneath, recolored for dark mode |
-| `js/map.js` | The map and the colored areas: national shapes zoomed out, each state's detailed shapes zoomed in |
+| `js/map.js` | The map and the colored areas (one tile source per set of areas; colors set per area) |
 | `js/colors.js` | Turning numbers into colors, and fitting the scale to the view |
 | `js/range.js` | The two-handle "highlight a range" slider |
 | `js/panel.js` | The panel's title, legend histogram and notes; switching views |
@@ -24,7 +25,7 @@ Live map: https://jakekatz1.github.io/us-home-values/
 | `js/labels.js` | City names (when the street map is off) |
 | `js/search.js` | Go to a ZIP code or city |
 
-The data files (`*.wasm`, gzip-compressed despite the name) are built by separate Python scripts from Zillow,
+The data files (`*.wasm`, gzip-compressed despite the name, except the tile bundles in `v/`, whose tiles are each gzipped) are built by separate Python scripts from Zillow,
 Census and FBI downloads; see "About the data" on the page for sources.
 
 Open `index.html` through any static web server (GitHub Pages serves it as is; opening the file directly won't load the data).

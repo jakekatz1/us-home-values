@@ -15,13 +15,13 @@ let DS = '';
 // the area set to return to when leaving the Crime view
 let PREVDS = 'bg';
 
-// the numbers for the areas on the map: { features: [{ properties, _c: center, _bb: bounding box }] }
+// the numbers for the areas on the map: { features: [{ properties, _c: center, _bb: bounding box, _n: id number }] }
 let ALL = null;
 
 // area id -> its properties, for the tooltip and hover outline
-const BYZ = new Map();
+const BYZ = new Map(); // keyed by the id's number (areaNum), which is what the map tiles carry
 
-// everything loaded so far, by area set: DSDATA.tract, DSDATA.tractCoarse (shapes URL), ...
+// the numbers loaded so far, by area set: DSDATA.tract, DSDATA.bg, ...
 const DSDATA = {};
 
 // the ZIP numbers, kept for ZIP-code search whichever areas are shown
@@ -50,7 +50,3 @@ const K = new Map();
 
 // the layer-group ids currently on the map (each has -fill, -hatch, -line and -hover layers)
 const LAYERS = [];
-
-// states whose detailed shapes are on the map / on their way
-const loadedStates = new Set();
-const loadingStates = new Set();

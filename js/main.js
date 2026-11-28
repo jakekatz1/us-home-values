@@ -60,7 +60,6 @@ map.on('mousemove', onMouseMove);
 map.getCanvas().addEventListener('mouseleave', () => (tip.style.display = 'none'));
 
 map.on('moveend', () => {
-  loadFine(); // detailed shapes for states now in view
   loadRoads(); // county roads (local background only)
   syncCities();
   if (ALL) applyMeasure(); // refit colors and redraw the legend for the new view
@@ -69,9 +68,6 @@ map.on('moveend', () => {
     setHeader();
   }
   if (VIEW === 'age') showBuildings();
-});
-map.on('zoom', () => {
-  if (map.getZoom() >= FINEZ - 0.8) loadFine();
 });
 
 // ---- first load
@@ -88,6 +84,7 @@ map.on('load', async () => {
 
   // state outlines: a plain fill (shown when the background map is off) and lines on top
   map.addSource('states', { type: 'geojson', data: statesURL });
+  freeBlobWhenLoaded('states', statesURL);
   map.addLayer({ id: 'states-fill', type: 'fill', source: 'states', paint: { 'fill-color': '#181d28' } });
   map.addLayer({
     id: 'states-line',

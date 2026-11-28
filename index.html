@@ -146,6 +146,11 @@
         <details>
           <summary>What's new</summary>
           <p>
+            <strong>v14</strong>, Nov 28, 2026: fixes crashes on phones. Area shapes now arrive as small map tiles for
+            just the part of the map on screen, in place of whole-state shape files, so the page uses a fraction of the
+            memory it did (it ran out on phones, especially around Los Angeles).
+          </p>
+          <p>
             <strong>v13</strong>, Nov 28, 2026: the Age view shows every building's own year when you zoom in on New York,
             Los Angeles, Chicago, Dallas–Fort Worth, Houston, Washington, Philadelphia, Miami, Phoenix, the Bay Area and
             the California coast: 11.1 million buildings from city and county property records, each a dot sized to its
@@ -310,6 +315,7 @@
     <script src="js/config.js"></script>
     <script src="js/state.js"></script>
     <script src="js/data.js"></script>
+    <script src="js/tiles.js"></script>
     <script src="js/display.js"></script>
     <script src="js/basemap-street.js"></script>
     <script src="js/map.js"></script>

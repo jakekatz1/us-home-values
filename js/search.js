@@ -16,7 +16,14 @@ function onSearch(ev) {
   if (/^\d{5}$/.test(q)) {
     const f = ZIPALL.features.find((f) => f.properties.z === q);
     if (!f) msg.textContent = `No ZIP code area ${q} (PO-box-only ZIPs have none).`;
-    else map.fitBounds(f._bb, { padding, maxZoom: 12, duration });
+    else
+      map.fitBounds(
+        [
+          [f._bb[0], f._bb[1]],
+          [f._bb[2], f._bb[3]],
+        ],
+        { padding, maxZoom: 12, duration }
+      );
     return;
   }
 

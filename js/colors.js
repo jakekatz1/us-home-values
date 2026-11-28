@@ -118,20 +118,16 @@ function fitBreaks() {
   FITTED = true;
 }
 
-// push color positions to the map. only = a state's code: set all its areas (its detailed shapes just loaded).
-function paintClasses(only) {
+// push color positions to the map (only for areas whose color changed). ZIPs with Census rents also get c,
+// which turns on their stripes.
+function paintClasses() {
+  const zip = DS === 'zip';
   for (const f of ALL.features) {
     const p = f.properties;
-    if (only) {
-      if (p.t === only) map.setFeatureState({ source: DS + '-s-' + only, id: p.z }, { k: K.get(p.z) ?? -1 });
-      continue;
-    }
     const k = classOf(p);
-    if (K.get(p.z) === k) continue;
-    K.set(p.z, k);
-    map.setFeatureState({ source: DS + '-c', id: p.z }, { k });
-    const s = sourceOfState(p.t);
-    if (s) map.setFeatureState({ source: s, id: p.z }, { k });
+    if (K.get(f._n) === k) continue;
+    K.set(f._n, k);
+    setAreaState(f._n, zip && p.rs === 'c' ? { k, c: true } : { k });
   }
 }
 
