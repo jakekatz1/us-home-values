@@ -11,7 +11,7 @@
 // Version stamp: data files keep their names between versions, so tag every
 // local data request with this build's stamp (forces a fresh download after an update).
 // ---------------------------------------------------------------------------
-const BUILD = '11282358';
+const BUILD = '11290059';
 {
   const originalFetch = window.fetch.bind(window);
   window.fetch = (url, options) => {
@@ -59,6 +59,9 @@ const RAMP = [
   '#a3123a', '#7d0a4e', // extreme high
 ];
 const NC = RAMP.length; // number of color classes
+// the ramp for a measure: the Age view runs the other way (oldest crimson, newest blue and violet), as on the
+// earlier building-age maps
+const rampFor = (m) => (m === 'built' ? RAMP.slice().reverse() : RAMP);
 const EXT = [0.01, 0.03]; // with fitted colors: the deepest end colors hold the lowest/highest 1%, the next 3%
 const NO_DATA = '#2a3040';
 

@@ -61,7 +61,7 @@ async function loadBldgTile(k) {
 }
 
 // the color ramp as the map draws it (linear between color centers), for a ramp position k
-const RAMP_RGB = RAMP.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
+const RAMP_RGB = rampFor('built').map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
 function rampColor(k) {
   const p = Math.max(0, Math.min(NC - 1, k * NC - 0.5)),
     i = Math.floor(p),

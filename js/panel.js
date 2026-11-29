@@ -147,7 +147,7 @@ function histogramSVG(vis) {
     const dim = (i + 1) / NC <= ka || i / NC > kb ? ' opacity="0.22"' : '';
     const h = max ? Math.max(c ? 2 : 0, (c / max) * H) : 0;
     const hs = max ? (striped[i] / max) * H : 0;
-    s += `<rect x="${i * bw + 1}" y="${H - h}" width="${bw - 2}" height="${h}" rx="1.5" fill="${RAMP[i]}"${dim}><title>${c.toLocaleString()} ${VIEW === 'age' && BLDG_ON ? 'buildings (sampled)' : DATASETS[DS].many}</title></rect>`;
+    s += `<rect x="${i * bw + 1}" y="${H - h}" width="${bw - 2}" height="${h}" rx="1.5" fill="${rampFor(measure)[i]}"${dim}><title>${c.toLocaleString()} ${VIEW === 'age' && BLDG_ON ? 'buildings (sampled)' : DATASETS[DS].many}</title></rect>`;
     if (hs > 0.5) s += `<rect x="${i * bw + 1}" y="${H - hs}" width="${bw - 2}" height="${hs}" fill="url(#hp)"/>`;
   });
 
@@ -166,7 +166,9 @@ function histogramSVG(vis) {
     if (i === 1 || i === 7 || i === 13)
       s += `<text x="${(i + 1) * bw}" y="${H + 18}" text-anchor="middle">${label(b)}</text>`;
   });
-  s += `<defs><linearGradient id="lg">${RAMP.map((c, i) => `<stop offset="${(((i + 0.5) / NC) * 100).toFixed(1)}%" stop-color="${c}"/>`).join('')}</linearGradient></defs>`;
+  s += `<defs><linearGradient id="lg">${rampFor(measure)
+    .map((c, i) => `<stop offset="${(((i + 0.5) / NC) * 100).toFixed(1)}%" stop-color="${c}"/>`)
+    .join('')}</linearGradient></defs>`;
   s += `<rect x="0" y="${H + 2}" width="${W}" height="4" rx="2" fill="url(#lg)"/></svg>`;
   return s;
 }

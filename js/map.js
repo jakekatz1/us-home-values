@@ -43,10 +43,10 @@ map.addControl(
   'bottom-right'
 );
 
-// the fill color from the feature state k
+// the fill color from the feature state k, for the current measure's ramp
 // prettier-ignore
-const FILL = ['case', ['<', ['coalesce', ['feature-state', 'k'], -1], 0], NO_DATA,
-  ['interpolate', ['linear'], ['feature-state', 'k'], ...RAMP.flatMap((c, i) => [(i + 0.5) / RAMP.length, c])]];
+const fillColor = () => ['case', ['<', ['coalesce', ['feature-state', 'k'], -1], 0], NO_DATA,
+  ['interpolate', ['linear'], ['feature-state', 'k'], ...rampFor(measure).flatMap((c, i) => [(i + 0.5) / NC, c])]];
 
 // rent from the Census (not Zillow) is drawn with stripes; this makes the stripe image
 function hatchImage() {
@@ -94,7 +94,7 @@ function addAreaLayers() {
       id: id + '-fill',
       type: 'fill',
       layout: shown(VIEW !== 'race'),
-      paint: { 'fill-color': FILL, 'fill-opacity': fillOpacity() },
+      paint: { 'fill-color': fillColor(), 'fill-opacity': fillOpacity() },
     },
     'base-over'
   );

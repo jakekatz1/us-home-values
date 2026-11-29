@@ -139,6 +139,9 @@ function applyMeasure() {
     return;
   }
   fitBreaks();
+  const fill = map.getLayer(DS + '-fill');
+  if (fill && JSON.stringify(map.getPaintProperty(DS + '-fill', 'fill-color')) !== JSON.stringify(fillColor()))
+    map.setPaintProperty(DS + '-fill', 'fill-color', fillColor()); // the Age view's ramp runs the other way
   paintClasses();
   applyHatch();
   syncRange();
