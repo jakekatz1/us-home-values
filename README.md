@@ -19,7 +19,6 @@ Live map: https://jakekatz1.github.io/us-home-values/
 | `js/colors.js` | Turning numbers into colors, and fitting the scale to the view |
 | `js/range.js` | The two-handle "highlight a range" slider |
 | `js/panel.js` | The panel's title, legend histogram and notes; switching views |
-| `js/sheet.js` | Phones: the buttons that hide the menu (for a full-screen map) and bring it back |
 | `js/race.js` | The race dot map: one dot per person up close, placed inside each Census block |
 | `js/buildings.js` | Single buildings, zoomed in: year built (Age view) and estimated home value (Prices, Bay Area and LA County) |
 | `js/tooltip.js` | The hover box |

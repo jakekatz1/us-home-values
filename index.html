@@ -25,17 +25,89 @@
       href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@500;700;800&family=Instrument+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap"
     />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
-    <link rel="stylesheet" href="css/style.css?v=12241945" />
+    <link rel="stylesheet" href="css/style.css?v=12241990" />
+    <style>
+      /* phones: the buttons that hide the menu and bring it back (see the start of the body) */
+      #menuHide,
+      .menu-down,
+      .menu-up {
+        display: none;
+      }
+      @media (max-width: 720px) {
+        #menuHide {
+          display: block;
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          opacity: 0;
+          pointer-events: none;
+        }
+        .menu-down {
+          display: grid;
+          place-items: center;
+          flex: none;
+          position: sticky;
+          top: 0;
+          z-index: 1;
+          height: 48px;
+          background: #161b25;
+          border-bottom: 1px solid #2c3343;
+        }
+        .menu-down,
+        .menu-up {
+          color: #ebe7dd;
+          cursor: pointer;
+          touch-action: manipulation;
+          -webkit-user-select: none;
+          user-select: none;
+          -webkit-tap-highlight-color: rgba(244, 163, 64, 0.4);
+        }
+        .menu-down svg,
+        .menu-up svg {
+          width: 26px;
+          height: 26px;
+          fill: none;
+          stroke: currentColor;
+          stroke-width: 2.5;
+          stroke-linecap: round;
+          stroke-linejoin: round;
+          pointer-events: none;
+        }
+        #menuHide:checked ~ .panel,
+        #menuHide:checked ~ #map .maplibregl-ctrl-top-right {
+          display: none;
+        }
+        #menuHide:checked ~ .menu-up {
+          display: grid;
+          place-items: center;
+          position: absolute;
+          z-index: 5;
+          left: 50%;
+          bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+          width: 56px;
+          height: 56px;
+          margin-left: -28px;
+          border-radius: 50%;
+          background: #161b25;
+          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+        }
+      }
+    </style>
   </head>
 
   <body>
+    <!--
+      Phones: hiding the menu for a full-screen map. The two arrow labels tick and untick this box, and the styles
+      above do the rest. No script on purpose, so it works even while the map is loading or if a script fails.
+    -->
+    <input type="checkbox" id="menuHide" aria-label="Hide the menu" autocomplete="off" />
     <div id="map" role="region" aria-label="Map of the United States"></div>
 
     <aside class="panel" aria-label="Map controls">
-      <!-- phones only: hide the menu (sheet.js) -->
-      <button type="button" id="menuDown" aria-label="Hide the menu">
+      <!-- phones only: hide the menu -->
+      <label for="menuHide" class="menu-down" title="Hide the menu">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
-      </button>
+      </label>
       <!-- ============ Views: which topic the map shows ============ -->
       <div class="views" role="group" aria-label="Map">
         <button type="button" id="vPrice" aria-pressed="true">Prices</button>
@@ -152,6 +224,7 @@
       <section>
         <details>
           <summary>What's new</summary>
+          <p>Page version 12241990</p>
           <p>
             <strong>v19</strong>, Dec 24, 2026: on phones, the down button at the top of the menu hides it, for a
             full-screen map; the arrow button at the bottom brings it back.
@@ -344,9 +417,9 @@
       </section>
     </aside>
     <!-- phones only: bring the menu back -->
-    <button type="button" id="menuUp" aria-label="Show the menu" hidden>
+    <label for="menuHide" class="menu-up" title="Show the menu">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" /></svg>
-    </button>
+    </label>
 
     <div class="tip" id="tip" role="tooltip"></div>
     <div class="loading" id="loading">Loading…</div>
@@ -356,22 +429,21 @@
     <script src="https://cdn.jsdelivr.net/npm/deck.gl@9.2.11/dist.min.js"></script>
 
     <!-- This page's code, in load order. Each file only defines things; main.js (last) wires them up and starts the map. -->
-    <script src="js/config.js?v=12241945"></script>
-    <script src="js/state.js?v=12241945"></script>
-    <script src="js/data.js?v=12241945"></script>
-    <script src="js/tiles.js?v=12241945"></script>
-    <script src="js/display.js?v=12241945"></script>
-    <script src="js/basemap-street.js?v=12241945"></script>
-    <script src="js/map.js?v=12241945"></script>
-    <script src="js/colors.js?v=12241945"></script>
-    <script src="js/range.js?v=12241945"></script>
-    <script src="js/panel.js?v=12241945"></script>
-    <script src="js/sheet.js?v=12241945"></script>
-    <script src="js/race.js?v=12241945"></script>
-    <script src="js/buildings.js?v=12241945"></script>
-    <script src="js/tooltip.js?v=12241945"></script>
-    <script src="js/labels.js?v=12241945"></script>
-    <script src="js/search.js?v=12241945"></script>
-    <script src="js/main.js?v=12241945"></script>
+    <script src="js/config.js?v=12241990"></script>
+    <script src="js/state.js?v=12241990"></script>
+    <script src="js/data.js?v=12241990"></script>
+    <script src="js/tiles.js?v=12241990"></script>
+    <script src="js/display.js?v=12241990"></script>
+    <script src="js/basemap-street.js?v=12241990"></script>
+    <script src="js/map.js?v=12241990"></script>
+    <script src="js/colors.js?v=12241990"></script>
+    <script src="js/range.js?v=12241990"></script>
+    <script src="js/panel.js?v=12241990"></script>
+    <script src="js/race.js?v=12241990"></script>
+    <script src="js/buildings.js?v=12241990"></script>
+    <script src="js/tooltip.js?v=12241990"></script>
+    <script src="js/labels.js?v=12241990"></script>
+    <script src="js/search.js?v=12241990"></script>
+    <script src="js/main.js?v=12241990"></script>
   </body>
 </html>
