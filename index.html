@@ -25,7 +25,7 @@
       href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700&family=Instrument+Sans:wght@400;500;600&display=swap"
     />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
-    <link rel="stylesheet" href="css/style.css?v=12242330" />
+    <link rel="stylesheet" href="css/style.css?v=12250400" />
     <style>
       /* phones: the buttons that hide the menu and bring it back (see the start of the body) */
       #menuHide,
@@ -123,6 +123,7 @@
           <span class="num" id="bigNum"></span>
           <span class="what" id="bigWhat"></span>
         </div>
+        <button type="button" class="linkbtn" id="moreHint" hidden>No single-home estimates here. Show rough ones</button>
         <div class="hist" id="hist" aria-hidden="true"></div>
         <div id="rngRow">
           <div class="dual">
@@ -196,6 +197,10 @@
         <details>
           <summary>Map settings</summary>
           <div class="settings">
+            <label class="tog" id="moreRow">
+              <input type="checkbox" id="tMore" autocomplete="off" /> Estimate more spots, less accurately
+              <small>Adds the rest of the country</small>
+            </label>
             <label class="tog"><input type="checkbox" id="tBase" checked /> Street map</label>
             <div class="opac" id="opacRow">
               <label for="opac">Color strength</label>
@@ -220,7 +225,14 @@
         </details>
         <details>
           <summary>What's new</summary>
-          <p>Page version 12242330</p>
+          <p>Page version 12250400</p>
+          <p>
+            <strong>v21</strong>, Dec 25, 2026: single-home estimates now cover 20 million homes in 16 more places: New York
+            City, New Jersey's suburbs, Chicago, Washington, Baltimore, Boston, Miami, Tampa, Orlando, Jacksonville,
+            Phoenix, Seattle, Minneapolis–St. Paul, Denver, Portland and San Diego. By default the map shows only homes
+            whose estimates passed a test on real sales. "Estimate more spots, less accurately", in Map settings, adds the
+            rest of the country.
+          </p>
           <p>
             <strong>v20</strong>, Dec 24, 2026: home values now show as dots across the whole country, zoomed out too, and
             building by building in New York, Chicago, Philadelphia, Washington, Houston, Dallas, Phoenix, Miami and
@@ -334,27 +346,45 @@
             price or a median. The change is against September 2025.
           </p>
           <p>
-            <strong>Single homes' values</strong> (Bay Area and Los Angeles County, zoomed in) are this map's own estimates
-            for November 2026, not Zestimates. In California a home's assessed value resets to its price when it sells and
-            then rises by at most 2% a year, so recent sale prices can be worked out from public assessor records. A model
-            learned from about 330,000 such sales since 2020 (size, bedrooms, age, lot, building outline, location,
-            neighborhood) and carried to today with Zillow's index. Each ZIP code's estimates were then adjusted to match
-            Zillow's published low, middle and high typical values. Tested on sales it had not seen, the typical miss was
-            about 8% for Los Angeles County houses, 6% for condos there, 7 to 12% in Bay Area counties with sale records.
-            Tested on 159 Zestimates kept out of the tuning, the typical difference was 10%. Santa Clara, San Mateo and
-            Marin counties publish no assessed values, and Alameda no home sizes, so estimates there are rougher. Sources:
-            assessors of Los Angeles, San Francisco, Alameda, Contra Costa, Santa Clara, San Mateo, Marin, Sonoma, Solano
-            and Napa counties; building outlines from the counties and USA Structures (FEMA, Oak Ridge National Laboratory).
+            <strong>Single homes' values</strong> are this map's own estimates for November 2026, not Zestimates. They come
+            from public property records (size, age, lot, bedrooms, condition and quality where the county lists them) and
+            actual sale prices. A first model learns prices from sales of the last five years, a second step adds how recent
+            sales nearby compared, the county's own valuation and the home's earlier sale. Prices are brought to today with
+            Zillow's ZIP index. In the Bay Area, Los Angeles and San Diego counties, sale prices are worked out from assessed
+            values, which reset to the price when a home sells and then rise by at most 2% a year; in the Bay Area and Los
+            Angeles each ZIP code's estimates were also matched to Zillow's published low, middle and high values.
           </p>
           <p>
-            <strong>Home dots elsewhere</strong> are an illustration of each neighborhood's mix, not estimates for single
-            homes. Outside the Bay Area and Los Angeles County, there is one dot for every 10 homes (houses, and homes
-            lived in by their owners), placed at random in its block group's 2020 Census blocks by population. Its value is
-            drawn from the block group's own spread of owner-reported home values (Census Bureau, American Community Survey
-            2020–2024, tables B25075 and B25032). Each ZIP code's lower, middle and upper thirds are then moved to
-            Zillow's typical values for November 2026. In metros with building records (the Age view's), every building
-            up to about 1,000 square metres on the ground gets one of its block group's values, larger buildings the higher
-            ones.
+            <strong>How accurate they are.</strong> The most recent quarter of the test sales in each place was hidden
+            completely, then estimated. Half of the estimates were closer than: Fairfax County 5%, Orlando 7%, Maryland (Baltimore and the Washington suburbs) 7%, San Diego 8%, Minneapolis–St. Paul 8%, Seattle (King County) 8%, Phoenix 8%, Boston 8%, Washington 8%, Portland 9%, Miami 9%, Denver 9%, Tampa 9%, northern and central New Jersey 10%, Jacksonville 10%, New York City 10%, Chicago (Cook County) 11%. Los Angeles (8% for houses, 6% for condos) and the Bay
+            Area (7 to 12%) were tested on sales picked at random, an easier test by about one point. Only sales made after the
+            county set its values count, because some counties adjust a home's value once it sells. Obvious non-market
+            transfers are left out. Santa Clara, San Mateo and Marin counties publish no assessed values, and Alameda no home
+            sizes, so estimates there are rougher. New Jersey publishes no home sizes and its sales end in 2024.
+          </p>
+          <p>
+            <strong>Not included by default</strong>: Philadelphia (typical miss 16%), New York's co-op buildings (13%), and
+            everything below. Texas counties, Atlanta's and many others don't publish sale prices or home details, so
+            single homes there can't be estimated and tested the same way.
+          </p>
+          <p>
+            <strong>"Estimate more spots"</strong> adds dots that illustrate each neighborhood's mix and are not estimates for
+            single homes: one dot for every 10 homes (houses, and homes lived in by their owners), placed at random in its
+            block group's 2020 Census blocks by population. Its value is drawn from the block group's own spread of
+            owner-reported home values (Census Bureau, American Community Survey 2020–2024, tables B25075 and B25032). Each ZIP
+            code's lower, middle and upper thirds are then moved to Zillow's typical values for November 2026. In Houston,
+            Dallas–Fort Worth, Orange County and the Central Coast, every building up to about 1,000 square metres on the
+            ground gets one of its block group's values, larger buildings the higher ones.
+          </p>
+          <p>
+            <strong>Property records</strong>: assessors of Los Angeles, San Francisco, Alameda, Contra Costa, Santa Clara, San
+            Mateo, Marin, Sonoma, Solano, Napa and San Diego (SANDAG) counties; New York City Department of Finance and
+            Department of City Planning; New Jersey Office of GIS (MOD-IV); Cook County Assessor; DC Office of Tax and Revenue;
+            Maryland Department of Planning and SDAT; Fairfax County; Philadelphia Office of Property Assessment and Department
+            of Records; MassGIS; Florida Department of Revenue; King County Assessor; Metropolitan Council (Minneapolis–St.
+            Paul); Maricopa County Assessor; City and County of Denver and the Colorado public parcel composite; Multnomah
+            County via PortlandMaps. Building outlines: the counties and USA Structures (FEMA, Oak Ridge National Laboratory).
+            No owner names are used.
           </p>
           <p>
             <strong>Monthly rent</strong> is the Zillow Observed Rent Index (ZORI) for September 2026 where Zillow
@@ -441,22 +471,22 @@
     <script src="https://cdn.jsdelivr.net/npm/deck.gl@9.2.11/dist.min.js"></script>
 
     <!-- This page's code, in load order. Each file only defines things; main.js (last) wires them up and starts the map. -->
-    <script src="js/config.js?v=12242330"></script>
-    <script src="js/state.js?v=12242330"></script>
-    <script src="js/data.js?v=12242330"></script>
-    <script src="js/tiles.js?v=12242330"></script>
-    <script src="js/display.js?v=12242330"></script>
-    <script src="js/basemap-street.js?v=12242330"></script>
-    <script src="js/map.js?v=12242330"></script>
-    <script src="js/colors.js?v=12242330"></script>
-    <script src="js/range.js?v=12242330"></script>
-    <script src="js/panel.js?v=12242330"></script>
-    <script src="js/race.js?v=12242330"></script>
-    <script src="js/homes.js?v=12242330"></script>
-    <script src="js/buildings.js?v=12242330"></script>
-    <script src="js/tooltip.js?v=12242330"></script>
-    <script src="js/labels.js?v=12242330"></script>
-    <script src="js/search.js?v=12242330"></script>
-    <script src="js/main.js?v=12242330"></script>
+    <script src="js/config.js?v=12250400"></script>
+    <script src="js/state.js?v=12250400"></script>
+    <script src="js/data.js?v=12250400"></script>
+    <script src="js/tiles.js?v=12250400"></script>
+    <script src="js/display.js?v=12250400"></script>
+    <script src="js/basemap-street.js?v=12250400"></script>
+    <script src="js/map.js?v=12250400"></script>
+    <script src="js/colors.js?v=12250400"></script>
+    <script src="js/range.js?v=12250400"></script>
+    <script src="js/panel.js?v=12250400"></script>
+    <script src="js/race.js?v=12250400"></script>
+    <script src="js/homes.js?v=12250400"></script>
+    <script src="js/buildings.js?v=12250400"></script>
+    <script src="js/tooltip.js?v=12250400"></script>
+    <script src="js/labels.js?v=12250400"></script>
+    <script src="js/search.js?v=12250400"></script>
+    <script src="js/main.js?v=12250400"></script>
   </body>
 </html>

@@ -460,6 +460,14 @@ h1 {
   color: var(--muted);
 }
 
+#moreRow {
+  flex-wrap: wrap;
+}
+#moreHint {
+  font-size: 13px;
+  padding: 4px 0;
+}
+
 /* ==================== Color strength and map style rows ==================== */
 .opac {
   display: grid;

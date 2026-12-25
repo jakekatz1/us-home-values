@@ -1,17 +1,20 @@
 /*
   homes.js: Prices > Home value > Homes, zoomed out: a sample of the country's homes as dots.
 
-  Each dot stands for 250, 50 or 10 homes, depending on the zoom. In the Bay Area and Los Angeles County the dots are
-  real homes with this map's own estimates. Everywhere else a dot is a stand-in: placed at random in a Census block, with
-  a value drawn from its block group's own spread of home values, moved to today's prices with Zillow's ZIP figures.
-  From zoom 11, buildings.js draws every home (or building) where there are records; the 10-home dots carry on
+  Each dot stands for 250, 50 or 10 homes, depending on the zoom. There are two families of files:
+    s  real homes with this map's own estimates, in the metros where those passed the accuracy test. Always shown.
+    e  everywhere else, only with "Estimate more spots" on: stand-ins placed at random in a Census block, with a value
+       drawn from the block group's own spread of home values, moved to today's prices with Zillow's ZIP figures.
+  From zoom 11, buildings.js draws every home (or building) where there are records; the "e" dots carry on
   elsewhere until zoom 13, and then the areas take over.
 
-  Files (made by a separate script): hb/s0.wasm, hb/s1/x_y.wasm (zoom-4 tiles), hb/s2/x_y.wasm (zoom-7 tiles); gzipped:
+  Files (made by a separate script): hb/s0.wasm, hb/s1/x_y.wasm (zoom-4 tiles), hb/s2/x_y.wasm (zoom-7 tiles), and the
+  same for e; gzipped:
   header (race.js), then x, y (uint16 × n, scaled to the box), then value (uint8 × n: 255 × ln(v / 10,000) / ln(2,000)).
 */
 
 let SHOW_HOMES = true; // the "Homes" button; off: the areas alone
+let MORE_SPOTS = false; // the "Estimate more spots" setting
 const homesPicked = () => HAS_BUILDINGS && SHOW_HOMES && VIEW === 'price' && measure === 'value';
 
 const HD = {
@@ -41,13 +44,14 @@ function hdKeys() {
   const L = hdLevel(),
     S = BKINDS.value.meta && BKINDS.value.meta.sample;
   if (L === null || !S) return [];
-  if (L === 0) return ['s0'];
+  const families = MORE_SPOTS ? ['s', 'e'] : ['s'];
+  if (L === 0) return families.map((f) => f + '0');
   const n = L === 1 ? 16 : 128,
     b = map.getBounds(),
     out = [];
   for (let x = tileX(b.getWest(), n); x <= tileX(b.getEast(), n); x++)
     for (let y = tileY(b.getNorth(), n); y <= tileY(b.getSouth(), n); y++)
-      if (S['s' + L][x + '_' + y]) out.push('s' + L + '/' + x + '_' + y);
+      for (const f of families) if (S[f + L][x + '_' + y]) out.push(f + L + '/' + x + '_' + y);
   return out;
 }
 
@@ -60,7 +64,7 @@ async function loadHomeDots(key) {
     const qx = new Uint16Array(ab.slice(HEADER, HEADER + 2 * all)),
       qy = new Uint16Array(ab.slice(HEADER + 2 * all, HEADER + 4 * all)),
       q = new Uint8Array(ab, HEADER + 4 * all, all);
-    const step = PHONE && key.startsWith('s1') ? 2 : 1, // phones: every other dot, to stay smooth
+    const step = PHONE && key.startsWith('e1') ? 2 : 1, // phones: every other dot, to stay smooth
       n = Math.floor(all / step);
     // positions inside a box in map units (0..1 across the world), kept as 16-bit numbers
     const box = [mercX(west), mercY(north), mercX(east), mercY(south)],
@@ -68,17 +72,18 @@ async function loadHomeDots(key) {
     const xy = new Uint16Array(2 * n),
       code = new Uint8Array(n),
       dy = (north - south) / 65535;
-    // the 10-home dots come in two groups: first those outside the areas with building records (all that is drawn
-    // once those buildings show), then the rest
+    // the 10-home dots come in two groups: first those outside the tiles whose homes or buildings are drawn one by one
+    // from zoom 11 (all that is drawn from then on), then the rest
     const M = BKINDS.value.meta,
-      split = key.startsWith('s2');
+      split = key[1] === '2',
+      single = key[0] === 's' ? [M.tiles, M.r] : [M.metro, M.x];
     let a = 0,
       z = n;
     for (let i = 0; i < n; i++) {
       const y = mercY(south + qy[i * step] * dy);
       const tile =
         split && Math.floor((box[0] + (qx[i * step] / 65535) * (box[2] - box[0])) * 1024) + '_' + Math.floor(y * 1024);
-      const j = split && (M.tiles[tile] || M.metro[tile]) ? --z : a++;
+      const j = split && single.some((t) => t[tile]) ? --z : a++;
       xy[2 * j] = qx[i * step];
       xy[2 * j + 1] = ((y - box[1]) / h) * 65535;
       code[j] = q[i * step];
@@ -214,13 +219,16 @@ const homeDotLayer = {
 
 // a dot's width on screen, in pixels
 const homeDotSize = (level, z) =>
-  level === 0 ? 1.5 + 0.35 * Math.max(0, z - 3.5) : level === 1 ? 1.5 + 0.45 * (z - 5.5) : 1.8 + 0.85 * Math.max(0, z - 8);
+  level === 0 ? (MORE_SPOTS ? 1.5 : 2.2) + 0.35 * Math.max(0, z - 3.5) : level === 1 ? 1.5 + 0.45 * (z - 5.5) : 1.8 + 0.85 * Math.max(0, z - 8);
+
+// the coarsest files, which stand in while others load
+const zoomedOutFiles = () => (MORE_SPOTS ? ['s0', 'e0'] : ['s0']).filter((k) => HD.files.has(k));
 
 // choose the files to draw for the view and color them for the current scale and highlight range; true if any
 function drawHomeDots() {
   const L = hdLevel();
   let keys = L === null ? [] : hdKeys().filter((k) => HD.files.has(k));
-  if (!keys.length && L > 0 && map.getZoom() < BLDG_MINZ && HD.files.has('s0')) keys = ['s0']; // while files load
+  if (!keys.length && L > 0 && map.getZoom() < BLDG_MINZ && hdKeys().length) keys = zoomedOutFiles(); // while files load
   HD.draw = keys.map((k) => Object.assign(HD.files.get(k), { level: +k[1] }));
   if (!keys.length) {
     if (map.getLayer('home-dots')) map.triggerRepaint();
@@ -244,12 +252,15 @@ function drawHomeDots() {
 // fetch what the view needs, and let go of files far from it
 function fetchHomeDots() {
   const want = hdKeys();
-  if (hdLevel() !== null) loadHomeDots('s0'); // small; also stands in while others load
+  if (hdLevel() !== null) {
+    loadHomeDots('s0'); // small; also stand in while others load
+    if (MORE_SPOTS) loadHomeDots('e0');
+  }
   for (const k of want) loadHomeDots(k);
   const keep = PHONE ? 4 : 16;
   for (const k of [...HD.files.keys()]) {
     if (HD.files.size <= keep) break;
-    if (k === 's0' || want.includes(k)) continue;
+    if (k[1] === '0' || want.includes(k)) continue;
     const { buf } = HD.files.get(k),
       gl = homeDotLayer.gl;
     if (buf) (gl.deleteBuffer(buf.xy), gl.deleteBuffer(buf.code), gl.deleteVertexArray(buf.vao));
@@ -268,7 +279,7 @@ function homeDotsInView() {
   let files = hdKeys()
     .map((k) => HD.files.get(k))
     .filter(Boolean);
-  if (!files.length && HD.files.has('s0')) files = [HD.files.get('s0')];
+  if (!files.length) files = zoomedOutFiles().map((k) => HD.files.get(k));
   const size = (f) => (outside ? f.outside : f.n);
   const step = Math.max(1, Math.floor(files.reduce((a, f) => a + size(f), 0) / 40000)),
     out = [];

@@ -116,7 +116,10 @@ function setHeader() {
     );
   }
   const lede = homesPicked()
-    ? `<strong>About 96 million homes</strong>, as dots colored by value. Zoomed out, each dot stands for 250, 50 or 10 homes. In the Bay Area and Los Angeles County the dots are real homes with this map's own estimates. Everywhere else they show each neighborhood's mix: the values owners reported to the Census Bureau, moved to today's prices with Zillow's figures.`
+    ? `<strong>${ownHomes()} homes</strong> with this map's own estimates, as dots colored by value, in ${METRO_NAMES}. Zoomed out, each dot stands for 250, 50 or 10 homes; zoomed in, every home has its own.` +
+      (MORE_SPOTS
+        ? ` Everywhere else the dots show each neighborhood's mix, not single homes: the values owners reported to the Census Bureau, moved to today's prices with Zillow's figures.`
+        : ` "Estimate more spots" under Map settings covers the rest of the country, less accurately.`)
     : DS === "zip"
       ? `<strong>${vals.length.toLocaleString()} ZIP codes</strong> colored by Zillow's typical home value for ${monthName(META.zhvi_month)}, or by monthly rent. Half of these ZIPs have a typical value under <strong>${md}</strong>.`
       : `${areasLine} colored by median home value or median rent, from the Census Bureau's 2020–2024 survey. Half of these areas have a median value under <strong>${md}</strong>.`;
@@ -139,6 +142,7 @@ function drawHist() {
   $("bigNum").textContent = num;
   $("bigWhat").innerHTML = what;
   $("legendNote").innerHTML = note;
+  syncMoreHint();
 }
 
 // one bar per color: how many areas in view fall in it (striped part: Census rents)
@@ -195,7 +199,40 @@ function histogramSVG(vis) {
   return s;
 }
 
-const METRO_NAMES = "New York, Chicago, Philadelphia, Washington, Houston, Dallas, Phoenix, Miami or Orange County";
+const METRO_NAMES =
+  "the Bay Area, Los Angeles, San Diego, New York and New Jersey, Chicago, Washington and Baltimore, Boston, Miami, Tampa, Orlando, Jacksonville, Phoenix, Seattle, Minneapolis–St. Paul, Denver and Portland";
+const ownHomes = () => {
+  const c = BKINDS.value.meta && BKINDS.value.meta.count;
+  return c ? (c.homes / 1e6).toFixed(1) + " million" : "Millions of";
+};
+
+// "Estimate more spots, less accurately": the switch in Map settings, and the link under the legend where there is no home
+// with an estimate in view
+function setMoreSpots(on) {
+  MORE_SPOTS = $("tMore").checked = on;
+  setHeader();
+  showBuildings();
+  applyMeasure();
+}
+function syncMoreHint() {
+  const loading = HD.loading.size || BLDGLOAD.size;
+  $("moreHint").hidden =
+    !homesPicked() || MORE_SPOTS || !BKINDS.value.meta || map.getZoom() < 7 || !!loading || homesInMiddle();
+}
+// are there dots around the middle of the map?
+function homesInMiddle() {
+  const b = map.getBounds(),
+    c = map.getCenter(),
+    dx = Math.max((b.getEast() - b.getWest()) / 5, 0.022), // at least about 2 km, so a big park doesn't count as empty
+    dy = Math.max((b.getNorth() - b.getSouth()) / 5, 0.018);
+  for (const f of [...HD.draw, ...BLDG_DRAW]) {
+    const [X0, Y0, X1, Y1] = inBox(f.box, mercX(c.lng - dx), mercY(c.lat + dy), mercX(c.lng + dx), mercY(c.lat - dy));
+    let k = 0;
+    for (let i = 0; i < 2 * f.n; i += 2)
+      if (f.xy[i] >= X0 && f.xy[i] <= X1 && f.xy[i + 1] >= Y0 && f.xy[i + 1] <= Y1 && ++k > 4) return true;
+  }
+  return fpZoom(BKINDS.value) && bldgKeys().some((k) => BKINDS.value.dots.has(k));
+}
 
 // [big number, what it is, note under the legend] for the current measure
 function legendText(vis) {
@@ -295,7 +332,7 @@ function legendText(vis) {
 
   // Prices, homes as dots
   if (measure === "value" && (BLDG_ON || HD.on)) {
-    const own = bldgKeys(BKINDS.value).some((k) => k[0] !== "m"),
+    const own = bldgKeys(BKINDS.value).some((k) => k[0] !== "m" && k[0] !== "x"),
       close = BLDG_ON;
     return [
       med ? short$(med) : "—",
@@ -304,10 +341,15 @@ function legendText(vis) {
         : "typical home in view<br>sampled, at Nov 2026 prices",
       scale +
         (close && own
-          ? ` Each dot or outline is a house, condo building or small (two to four unit) building, <b>estimated by this map</b> from county property records and recent sales. <b>Not Zestimates</b>, though checked against them: half of a test sample came within 10% and about three quarters within 20%. Remodels and views aren't in the records, so single homes can be well off. Larger apartment buildings, shops and offices have no estimate. Rougher in Santa Clara, San Mateo, Marin and Alameda counties.`
+          ? ` Each dot or outline is a house, condo building or small (two to four unit) building, <b>estimated by this map</b> from county property records and recent sales. <b>Not Zestimates</b>. On sales the model had not seen, the typical miss was 5 to 11%, depending on the metro (hover or tap a home for its area's). Remodels and views often aren't in the records, so single homes can be well off. Larger rental buildings, shops and offices have no estimate. Rougher in Santa Clara, San Mateo, Marin and Alameda counties.` +
+            (MORE_SPOTS ? ` Philadelphia's are off by about 16%, New York's co-op buildings by 13%.` : "")
           : close
             ? ` Each dot is a real building, but its color is <b>not an estimate for that building</b>: it is one value from its block group's own mix, with bigger buildings given the higher ones. Good for comparing neighborhoods, not single homes.`
-            : ` Each dot stands for about <b>${homesPerDot()} homes</b> and sits somewhere in the right Census block, not on a particular home. In the Bay Area and Los Angeles County the values are this map's own home estimates; elsewhere they follow each block group's mix of values. <b>Zoom in</b> on those areas for every home, or on ${METRO_NAMES} for every building.`),
+            : ` Each dot stands for about <b>${homesPerDot()} homes</b> ${
+                MORE_SPOTS
+                  ? `. In ${METRO_NAMES} they are real homes with this map's own estimates; elsewhere they follow each block group's mix of values and sit somewhere in the right Census block, not on a particular home`
+                  : "and is a real home with this map's own estimate"
+              }. <b>Zoom in</b> to see every home.`),
     ];
   }
 

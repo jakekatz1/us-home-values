@@ -2,39 +2,59 @@
 
 **[Open the live map](https://jakekatz1.github.io/us-home-values/)** (works on phones)
 
-An interactive map of what homes are worth across the United States: about 96 million homes as dots when zoomed out, and
-an estimate for each of 3.6 million homes in the Bay Area and Los Angeles County up close. It also maps rent, income, race,
-commuting, crime and building age.
+An interactive map of what homes are worth across the United States, with a separate estimate for each of 20 million homes
+in and around 17 cities. It also maps rent, income, race, commuting, crime and building age.
 
 ![Home values around Los Angeles, from violet (lower) to crimson (higher)](docs/los-angeles.jpg)
 
 ## How good are the estimates?
 
-Zillow doesn't release individual home estimates in bulk, so this map makes its own from public records.
+Zillow doesn't release individual home estimates in bulk, so this map makes its own from public records. By default it shows
+only places where the estimates passed a test on real sales.
 
-| Check, on homes the model hadn't seen | Typical miss |
+| Tested on hidden sales | Typical miss |
 |---|---|
-| Actual sales, LA County houses | 8% |
-| Actual sales, LA County condos | 6% |
-| Actual sales, Bay Area counties with sale records | 7–12% |
-| 159 individual Zestimates | 10% (78% were within 20%) |
+| Los Angeles County: houses, condos | 8%, 6% |
+| Bay Area counties with sale records | 7–12% |
+| Fairfax County | 5% |
+| Orlando | 7% |
+| Maryland (Baltimore and the Washington suburbs) | 7% |
+| San Diego | 8% |
+| Minneapolis–St. Paul | 8% |
+| Seattle (King County) | 8% |
+| Phoenix | 8% |
+| Boston | 8% |
+| Washington | 8% |
+| Portland | 9% |
+| Miami | 9% |
+| Denver | 9% |
+| Tampa | 9% |
+| Northern and central New Jersey | 10% |
+| Jacksonville | 10% |
+| New York City | 10% |
+| Chicago (Cook County) | 11% |
 
-**The idea that made it work:** California resets a home's assessed value to its price when it sells, then caps increases at
-2% a year. Undoing those increases on public assessor rolls recovers the sale price, usually to a round number. That gave
-about 330,000 real sales to train on.
+"Typical miss" means half the estimates were closer than this. Philadelphia missed by 16%, so it is off by default. A setting,
+"Estimate more spots, less accurately", adds it and fills in the rest of the country with dots that show each neighborhood's
+mix of values, not single homes.
 
-**Where it's weak:** remodels and views aren't in the records. Santa Clara, San Mateo and Marin counties publish no assessed
-values, and Alameda no home sizes, so estimates there are rougher. In parts of San Francisco with large Victorians, single
-homes can be far off: on 9 test homes around Alamo Square the typical miss was 46%.
+**Keeping the test honest.** Some counties change a home's official value to match its price once it sells. Testing on those
+sales would make the model look better than it is (in Maryland, official values were about 3% from sale prices before the
+valuation date and 7–9% after). So only sales made after the valuation date count, and the most recent quarter of them was
+hidden completely. Los Angeles and the Bay Area used randomly hidden sales, an easier test by about one point.
 
-**Outside those counties** dots are not estimates of particular homes. Each one is drawn from its neighborhood's own mix of
-home values (Census), adjusted to Zillow's current figures for the ZIP code.
+**A trick for California.** The state resets a home's assessed value to its price when it sells, then caps increases at 2% a
+year. Undoing those increases recovers the sale price, usually to a round number.
+
+**Where it's weak:** remodels and views often aren't in the records. Santa Clara, San Mateo and Marin counties publish no
+assessed values, and Alameda no home sizes. Around San Francisco's Alamo Square, 9 test homes had a typical miss of 46%. Texas
+doesn't make sale prices public, so homes there can't be tested this way.
 
 ## How it works
 
-1. **Collect:** assessor records from 10 California counties, building outlines, Census survey tables and Zillow's indexes.
-2. **Estimate:** gradient-boosted trees (LightGBM) on size, age, lot, bedrooms and location, then each ZIP code is matched to
-   Zillow's published low, middle and high values.
+1. **Collect:** property and sale records from about 75 counties, building outlines, Census tables and Zillow's indexes.
+2. **Estimate:** gradient-boosted trees (LightGBM) on size, age, lot and location, then a second step that adds nearby sales,
+   the county's valuation and the home's earlier sale.
 3. **Tile:** shapes and dots are packed into small binary files, so a browser downloads only what's on screen.
 4. **Draw:** MapLibre GL, plus small custom WebGL layers that handle around a million dots at once.
 
@@ -60,7 +80,7 @@ Then open http://localhost:8000. The download is large (about 1 GB of map data).
 | File | What it does |
 |---|---|
 | `js/main.js` | **Start here.** Connects buttons and map events to everything else |
-| `js/homes.js` | Home dots, zoomed out: sampling, price scales and the WebGL dot layer |
+| `js/homes.js` | Home dots, zoomed out: samples, the “more spots” setting, price scales and the WebGL dot layer |
 | `js/buildings.js` | Single buildings, zoomed in: estimated value and year built |
 | `js/tiles.js` | Reads map tiles out of bundled files |
 | `js/map.js`, `js/colors.js`, `js/range.js` | The colored areas, the color scales and the highlight slider |
@@ -77,8 +97,9 @@ The Python scripts that collect the data and train the model are not in this rep
 ## Sources
 
 Zillow Research (ZHVI, ZORI) · US Census Bureau (American Community Survey 2020–2024, 2020 Census) · FBI Crime Data Explorer
-(2025) · county assessors in California and Texas · New York City, Chicago, Philadelphia, Washington DC, Maricopa County,
-Miami-Dade County and TxGIO building or property records · USA Structures (FEMA, Oak Ridge National Laboratory) · OpenFreeMap
+(2025) · property records from counties, cities and state agencies in Arizona, California, Colorado, Florida, Illinois,
+Maryland, Massachusetts, Minnesota, New Jersey, New York, Oregon, Pennsylvania, Texas, Virginia, Washington and Washington DC ·
+USA Structures (FEMA, Oak Ridge National Laboratory) · OpenFreeMap
 and OpenMapTiles, data © OpenStreetMap contributors. Details are under "About the data" on the map.
 
 Not affiliated with Zillow. Estimates are not appraisals.

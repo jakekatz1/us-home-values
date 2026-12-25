@@ -1,7 +1,8 @@
 /*
   buildings.js: single buildings, zoomed in. Two kinds share this code (BKINDS below):
     age    the Age view: every building's year built, in the covered metros
-    value  Prices > Home value: every home's estimated value, in the nine Bay Area counties and LA County
+    value  Prices > Home value: every home's estimated value, in the metros where the estimates passed the test.
+           With "Estimate more spots" on, also where they are rougher (see bldgKeys)
 
   Age: every building (or property) as a dot sized to its
   footprint and colored by the year it was built. Elsewhere, and zoomed out, the Age view shows area medians.
@@ -49,9 +50,13 @@ function bldgKeys(B = bkind()) {
   for (let x = tileX(b.getWest(), n); x <= tileX(b.getEast(), n); x++)
     for (let y = tileY(b.getNorth(), n); y <= tileY(b.getSouth(), n); y++)
 {
-      if (B.meta.tiles[x + "_" + y]) out.push(x + "_" + y);
-      // home values: the age map's other metros, building by building ("m/", see homes.js for how they get a value)
-      if (B.meta.metro && B.meta.metro[x + "_" + y]) out.push("m/" + x + "_" + y);
+      const at = x + "_" + y;
+      if (B.meta.tiles[at]) out.push(at); // home values: the Bay Area and LA County
+      if (B !== BKINDS.value) continue;
+      if (B.meta.r[at]) out.push("r/" + at); // the other metros that passed the test
+      if (!MORE_SPOTS) continue;
+      if (B.meta.x[at]) out.push("x/" + at); // single-home estimates that didn't: Philadelphia, New York co-ops
+      if (B.meta.metro[at]) out.push("m/" + at); // buildings with a value from their neighborhood's mix (homes.js)
     }
   return out;
 }
@@ -60,13 +65,19 @@ async function loadBldgTile(B, k) {
   const id = B.dir + "/" + k;
   if (B.tiles.has(k) || BLDGLOAD.has(id)) return;
   BLDGLOAD.add(id);
+  const folder = k[1] === "/" ? k.slice(0, 2) : "",
+    packed = folder === "r/" || folder === "x/";
   try {
-    const ab = await gunzipAB(B.dir + "/" + (k[0] === "m" ? "m/" : "") + B.meta.z + "_" + k.replace("m/", "") + ".wasm");
+    const ab = await gunzipAB(B.dir + "/" + folder + B.meta.z + "_" + k.slice(folder.length) + ".wasm");
     const { west, south, east, north, n } = readHeader(ab);
     const qx = new Uint16Array(ab.slice(HEADER, HEADER + 2 * n)),
       qy = new Uint16Array(ab.slice(HEADER + 2 * n, HEADER + 4 * n));
     const val = new Uint16Array(ab.slice(HEADER + 4 * n, HEADER + 6 * n)),
       size = new Uint8Array(ab.slice(HEADER + 6 * n, HEADER + 7 * n));
+    // these tiles are sorted west to east and store each dot's step from the one before (smaller files), and one more
+    // number per dot saying what kind of building it is (see dotRecord)
+    const info = packed ? new Uint8Array(ab.slice(HEADER + 7 * n, HEADER + 8 * n)) : null;
+    if (packed) for (let i = 1; i < n; i++) qx[i] += qx[i - 1];
     // positions inside a box in map units (0..1 across the world), kept as 16-bit numbers
     const box = [mercX(west), mercY(north), mercX(east), mercY(south)],
       h = box[3] - box[1],
@@ -91,7 +102,9 @@ async function loadBldgTile(B, k) {
       col: new Uint8Array(4 * n),
       colSig: "",
       buf: null,
-      mix: k[0] === "m",
+      info,
+      miss: packed ? B.meta.miss[k] : 0, // the typical miss here, in percent
+      mix: folder === "m/",
     });
   } catch (e) {
   } finally {
@@ -325,7 +338,7 @@ function evictBldgTiles() {
     cy = tileY(c.lat, n);
   const far = [...BLDG.keys()]
     .filter((k) => !inView.has(k))
-    .map((k) => [k, Math.hypot(+k.replace("m/", "").split("_")[0] - cx, +k.split("_")[1] - cy)])
+    .map((k) => [k, Math.hypot(+k.replace(/^.\//, "").split("_")[0] - cx, +k.split("_")[1] - cy)])
     .sort((a, b) => b[1] - a[1]);
   for (const [k] of far.slice(0, BLDG.size - BLDG_KEEP)) dropTile(B, k);
 }
@@ -342,7 +355,8 @@ async function showBuildings() {
       return;
     }
     if (B !== bkind()) return; // the view changed meanwhile
-    drawHist(); // the legend can now name the covered metros
+    setHeader();
+    drawHist(); // the text can now count the homes and name the covered metros
   }
   addFootprints(B);
   if (homesPicked()) fetchHomeDots();
@@ -425,7 +439,23 @@ function buildingTip(point) {
   if (!t || t.mix) return null; // "mix" dots show the neighborhood's mix of values: its own box appears instead
   return age
     ? buildingTipHtml(t.val[i], !!t.uncertain[i])
-    : homeTipHtml({ v: B.read(t.val[i]), rough: !!t.uncertain[i], kind: 0, homes: 1, beds: 0, sqft: 0 });
+    : homeTipHtml(dotRecord(t, i));
+}
+
+// a dot's record. info: 0 house, 1 condo or townhouse, 2 two to four units, 4 and up a building with (info - 2) homes,
+// 255 a co-op building
+function dotRecord(t, i) {
+  const k = t.info ? t.info[i] : 0;
+  return {
+    v: BKINDS.value.read(t.val[i]),
+    rough: !!t.uncertain[i],
+    kind: k < 3 ? k : 1,
+    homes: k > 3 && k < 255 ? k - 2 : 1,
+    coop: k === 255,
+    beds: 0,
+    sqft: 0,
+    miss: t.miss,
+  };
 }
 
 // an outline's id -> the home's record (layout: see BKINDS)
@@ -442,9 +472,9 @@ function unpackHome(id) {
 }
 
 function homeTipHtml(h) {
-  const many = h.homes > 1,
+  const many = h.homes > 1 || h.coop,
     count = h.homes >= 127 ? "127 or more" : h.homes;
-  const title = many ? `Building with ${count} homes` : h.kind === 2 ? "Two- to four-unit building" : h.kind === 1 ? "Condo or townhouse" : "Home";
+  const title = h.coop ? "Co-op building" : many ? `Building with ${count} homes` : h.kind === 2 ? "Two- to four-unit building" : h.kind === 1 ? "Condo or townhouse" : "Home";
   const facts = [
     h.beds && !many ? (h.beds === 7 ? "7+ bedrooms" : h.beds + (h.beds === 1 ? " bedroom" : " bedrooms")) : "",
     h.sqft && !many ? (h.sqft >= 20460 ? "20,460+" : "about " + h.sqft.toLocaleString()) + " sq ft" : "",
@@ -455,6 +485,7 @@ function homeTipHtml(h) {
     (facts.length ? tipNote(facts.join(" · ")) : "") +
     tipNote(
       "This map’s own estimate, not a Zestimate or an appraisal" +
+        (h.miss ? `. Typically off by about ${h.miss}% in this area` : "") +
         (h.rough ? ". Rougher here: the county doesn’t publish home sizes or sale-based values" : ""),
     )
   );

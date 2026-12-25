@@ -52,6 +52,8 @@ on('tFit', 'change', (e) => {
   applyMeasure();
 });
 on('tBorders', 'change', applyBorders);
+on('tMore', 'change', (e) => setMoreSpots(e.target.checked));
+on('moreHint', 'click', () => setMoreSpots(true));
 
 // the city list for the search box
 document.getElementById('cityList').innerHTML = META.cities.map((c) => `<option value="${c[0]}, ${c[4]}">`).join('');
