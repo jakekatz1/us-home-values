@@ -29,8 +29,10 @@
     <div id="map" role="region" aria-label="Map of the United States"></div>
 
     <aside class="panel" aria-label="Map controls">
-      <!-- phones only: drag or tap to hide the panel (sheet.js) -->
-      <button type="button" id="sheetHandle" aria-expanded="true" aria-label="Hide the menu"></button>
+      <!-- phones only: hide the menu (sheet.js) -->
+      <button type="button" id="menuDown" aria-label="Hide the menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
+      </button>
       <!-- ============ Views: which topic the map shows ============ -->
       <div class="views" role="group" aria-label="Map">
         <button type="button" id="vPrice" aria-pressed="true">Prices</button>
@@ -148,8 +150,8 @@
         <details>
           <summary>What's new</summary>
           <p>
-            <strong>v19</strong>, Dec 24, 2026: on phones, drag the menu down (or tap its handle) to see the map full
-            screen.
+            <strong>v19</strong>, Dec 24, 2026: on phones, the down button at the top of the menu hides it, for a
+            full-screen map; the Menu button brings it back.
           </p>
           <p>
             <strong>v18</strong>, Dec 24, 2026: in Prices, zoomed in on the Bay Area or Los Angeles County, every home now
@@ -338,6 +340,11 @@
         </details>
       </section>
     </aside>
+    <!-- phones only: bring the menu back -->
+    <button type="button" id="menuUp" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" /></svg>
+      Menu
+    </button>
 
     <div class="tip" id="tip" role="tooltip"></div>
     <div class="loading" id="loading">Loading…</div>
