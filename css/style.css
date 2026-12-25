@@ -78,6 +78,9 @@ body {
   display: flex;
   flex-direction: column;
 }
+#sheetHandle {
+  display: none; /* phones only, see the end of this file */
+}
 .panel > section {
   padding: 16px 18px;
   display: flex;
@@ -605,6 +608,49 @@ details a {
     width: auto;
     max-height: 46%;
     border-radius: 12px 12px 0 0;
+    overscroll-behavior: contain;
+    transition: transform 0.25s ease-out;
+  }
+  /* the handle: drag or tap it to slide the panel away (sheet.js) */
+  #sheetHandle {
+    all: unset;
+    box-sizing: border-box;
+    display: block;
+    flex: none;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: calc(28px + env(safe-area-inset-bottom, 0px));
+    margin-bottom: calc(-6px - env(safe-area-inset-bottom, 0px));
+    cursor: pointer;
+    touch-action: none;
+  }
+  #sheetHandle::after {
+    content: '';
+    position: absolute;
+    top: 9px;
+    left: 50%;
+    width: 44px;
+    height: 5px;
+    margin-left: -22px;
+    border-radius: 3px;
+    background: var(--muted);
+  }
+  #sheetHandle:focus-visible::after {
+    outline: 2px solid var(--apricot);
+    outline-offset: 3px;
+  }
+  .views {
+    touch-action: none;
+  }
+  .panel.closed {
+    transform: translateY(calc(100% - 28px - env(safe-area-inset-bottom, 0px)));
+    overflow: hidden;
+  }
+  /* keep the map credits above the closed panel */
+  .maplibregl-ctrl-bottom-left,
+  .maplibregl-ctrl-bottom-right {
+    bottom: calc(28px + env(safe-area-inset-bottom, 0px));
   }
   h1 {
     font-size: 28px;

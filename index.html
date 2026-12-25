@@ -29,6 +29,8 @@
     <div id="map" role="region" aria-label="Map of the United States"></div>
 
     <aside class="panel" aria-label="Map controls">
+      <!-- phones only: drag or tap to hide the panel (sheet.js) -->
+      <button type="button" id="sheetHandle" aria-expanded="true" aria-label="Hide the menu"></button>
       <!-- ============ Views: which topic the map shows ============ -->
       <div class="views" role="group" aria-label="Map">
         <button type="button" id="vPrice" aria-pressed="true">Prices</button>
@@ -145,6 +147,10 @@
       <section>
         <details>
           <summary>What's new</summary>
+          <p>
+            <strong>v19</strong>, Dec 24, 2026: on phones, drag the menu down (or tap its handle) to see the map full
+            screen.
+          </p>
           <p>
             <strong>v18</strong>, Dec 24, 2026: in Prices, zoomed in on the Bay Area or Los Angeles County, every home now
             shows its own estimated value: dots first, then real building outlines up close.
@@ -351,6 +357,7 @@
     <script src="js/colors.js"></script>
     <script src="js/range.js"></script>
     <script src="js/panel.js"></script>
+    <script src="js/sheet.js"></script>
     <script src="js/race.js"></script>
     <script src="js/buildings.js"></script>
     <script src="js/tooltip.js"></script>
