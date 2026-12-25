@@ -84,6 +84,7 @@ Then open http://localhost:8000. The download is large (about 1 GB of map data).
 | `js/main.js` | **Start here.** Connects buttons and map events to everything else |
 | `js/homes.js` | Home dots, zoomed out: samples, the “more spots” setting, price scales and the WebGL dot layer |
 | `js/buildings.js` | Single buildings, zoomed in: estimated value and year built |
+| `js/shapes.js` | Up close, matches each home to its building's outline on the street map |
 | `js/tiles.js` | Reads map tiles out of bundled files |
 | `js/map.js`, `js/colors.js`, `js/range.js` | The colored areas, the color scales and the highlight slider |
 | `js/panel.js`, `js/tooltip.js`, `js/search.js` | The menu, the box on hover or tap, and search |

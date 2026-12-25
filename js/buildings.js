@@ -102,6 +102,11 @@ async function loadBldgTile(B, k) {
       col: new Uint8Array(4 * n),
       colSig: "",
       buf: null,
+      version: 0, // goes up whenever the colors change
+      hidden: new Map(), // dots replaced by a building's shape (shapes.js)
+      lit(i) {
+        return (this.hidden.get(i) ?? this.col[4 * i + 3]) > 22; // inside the highlighted range
+      },
       info,
       miss: packed ? B.meta.miss[k] : 0, // the typical miss here, in percent
       mix: folder === "m/",
@@ -153,6 +158,8 @@ function colorTile(B, t) {
     t.col[4 * i + 3] = c[3] === 255 && t.uncertain[i] && B === BKINDS.age ? 200 : c[3];
   }
   t.colSig = sig;
+  t.hidden.clear();
+  t.version++;
 }
 
 // building outlines: one source and layer per kind, added once the tile list is known
@@ -244,6 +251,7 @@ function belowNames() {
 
 // the building dots: a small WebGL layer of the map's own (see homes.js), here with a size and color per dot
 let BLDG_DRAW = []; // the tiles being drawn
+const DOT_MOST = 7; // the largest dot, in pixels from its center, so dots don't pile up into blobs up close
 const buildingDotLayer = {
   id: "building-dots",
   type: "custom",
@@ -251,17 +259,17 @@ const buildingDotLayer = {
     this.gl = gl;
     this.program = dotProgram(
       gl,
-      `uniform mat4 m; uniform float perMetre, least;
+      `uniform mat4 m; uniform float perMetre, least, most;
       in vec2 xy; in vec4 col; in float radius; out vec4 c; out float size;
       void main() {
         c = col;
-        size = 2.0 * max(least, radius * 0.1 * perMetre);
+        size = 2.0 * clamp(radius * 0.1 * perMetre, least, most);
         gl_Position = m * vec4(xy, 0.0, 1.0);
         gl_PointSize = size + 1.0;
       }`,
       ["xy", "col", "radius"],
     );
-    this.u = Object.fromEntries(["m", "perMetre", "least", "opacity"].map((n) => [n, gl.getUniformLocation(this.program, n)]));
+    this.u = Object.fromEntries(["m", "perMetre", "least", "most", "opacity"].map((n) => [n, gl.getUniformLocation(this.program, n)]));
   },
   render(gl, matrix) {
     if (!BLDG_DRAW.length) return;
@@ -270,6 +278,7 @@ const buildingDotLayer = {
     dotBlending(gl);
     gl.uniform1f(this.u.opacity, Math.min(1, colorOpacity() + 0.3));
     gl.uniform1f(this.u.least, 1.4 * px);
+    gl.uniform1f(this.u.most, DOT_MOST * px);
     for (const t of BLDG_DRAW) {
       const first = !t.buf;
       if (first) {
@@ -280,12 +289,12 @@ const buildingDotLayer = {
         dotAttribute(gl, 2, t.buf.b[2], t.radius, 1, gl.UNSIGNED_BYTE, false);
       } else {
         gl.bindVertexArray(t.buf.vao);
-        if (t.buf.sig !== t.colSig) {
+        if (t.buf.version !== t.version) {
           gl.bindBuffer(gl.ARRAY_BUFFER, t.buf.b[1]);
           gl.bufferSubData(gl.ARRAY_BUFFER, 0, t.col);
         }
       }
-      t.buf.sig = t.colSig;
+      t.buf.version = t.version;
       gl.uniformMatrix4fv(this.u.m, false, boxMatrix(matrix, t.box));
       gl.uniform1f(this.u.perMetre, ((512 * 2 ** map.getZoom()) / t.metres) * px);
       gl.drawArrays(gl.POINTS, 0, t.n);
@@ -318,6 +327,7 @@ function renderBuildings() {
   for (const t of BLDG_DRAW) colorTile(B, t);
   if (keys.length && !map.getLayer("building-dots")) map.addLayer(buildingDotLayer, belowNames().beforeId);
   if (map.getLayer("building-dots")) map.triggerRepaint();
+  scheduleShapes();
   // switching between buildings and areas changes the color scale, and the areas step back behind buildings
   if (was !== now) {
     syncNames();
@@ -372,6 +382,7 @@ function hideBuildings() {
   if (!BLDG_ON && !HD.on) return;
   BLDG_ON = HD.on = HD.high = false;
   HD.draw = [];
+  clearShapes();
   BLDG_DRAW = [];
   syncNames();
   map.triggerRepaint();
@@ -418,6 +429,8 @@ function buildingTip(point) {
     const f = map.queryRenderedFeatures(point, { layers: [B.set + "-fill"] })[0];
     if (f) return age ? buildingTipHtml(Math.floor(f.id / 2), f.id % 2 === 1) : homeTipHtml(unpackHome(f.id));
   }
+  const shape = shapeAt(point);
+  if (shape) return dotTip(...shape);
   // the nearest dot under the pointer (or within a few pixels of it)
   const at = map.unproject(point),
     X = mercX(at.lng),
@@ -433,13 +446,14 @@ function buildingTip(point) {
     if (X < x0 || X > x1 || Y < y0 || Y > y1) continue;
     for (let j = 0; j < u.n; j++) {
       const d = Math.hypot(x0 + u.xy[2 * j] * sx - X, y0 + u.xy[2 * j + 1] * sy - Y);
-      if (d < best && d < Math.max(4 * unit, (u.radius[j] * 0.1) / u.metres)) [best, t, i] = [d, u, j];
+      if (d < best && d < Math.max(4 * unit, Math.min(DOT_MOST * unit, (u.radius[j] * 0.1) / u.metres))) [best, t, i] = [d, u, j];
     }
   }
-  if (!t || t.mix) return null; // "mix" dots show the neighborhood's mix of values: its own box appears instead
-  return age
-    ? buildingTipHtml(t.val[i], !!t.uncertain[i])
-    : homeTipHtml(dotRecord(t, i));
+  return t && dotTip(t, i);
+}
+function dotTip(t, i) {
+  if (t.mix) return null; // these show the neighborhood's mix of values: its own box appears instead
+  return bkind() === BKINDS.age ? buildingTipHtml(t.val[i], !!t.uncertain[i]) : homeTipHtml(dotRecord(t, i));
 }
 
 // a dot's record. info: 0 house, 1 condo or townhouse, 2 two to four units, 4 and up a building with (info - 2) homes,
