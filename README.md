@@ -3,7 +3,8 @@
 **[Open the live map](https://jakekatz1.github.io/us-home-values/)** (works on phones)
 
 An interactive map of what homes are worth across the United States, with a separate estimate for each of 20 million homes
-in and around 17 cities. It also maps rent, income, race, commuting, crime and building age.
+in and around 17 cities. It also maps rent; income, race, commuting, crime and
+building age are on its sister site, [us-neighborhoods](https://github.com/jakekatz1/us-neighborhoods).
 
 ![Home values around Los Angeles, from violet (lower) to crimson (higher)](docs/los-angeles.jpg)
 
@@ -71,10 +72,11 @@ The code was written with Claude, an AI assistant.
 
 ```
 git clone https://github.com/jakekatz1/us-home-values
-cd us-home-values && python3 -m http.server
+git clone https://github.com/jakekatz1/us-neighborhoods
+python3 -m http.server
 ```
 
-Then open http://localhost:8000. The download is large (about 1 GB of map data).
+Then open http://localhost:8000/us-home-values/. The two sites share data files, so keep the folders side by side.
 
 <details>
 <summary>Finding your way around the code</summary>
@@ -82,6 +84,7 @@ Then open http://localhost:8000. The download is large (about 1 GB of map data).
 | File | What it does |
 |---|---|
 | `js/main.js` | **Start here.** Connects buttons and map events to everything else |
+| `js/site.js` | Which tabs and data live on this site, and links to the other one |
 | `js/homes.js` | Home dots, zoomed out: samples, the “more spots” setting, price scales and the WebGL dot layer |
 | `js/buildings.js` | Single buildings, zoomed in: estimated value and year built |
 | `js/shapes.js` | Up close, matches each home to its building's outline on the street map |
@@ -91,7 +94,7 @@ Then open http://localhost:8000. The download is large (about 1 GB of map data).
 | `js/race.js` | The race dot map, one dot per person up close |
 | `js/basemap-street.js`, `js/display.js`, `js/labels.js` | The street map, place names and display settings |
 | `js/config.js`, `js/state.js`, `js/data.js` | Settings, what's showing now, and loading data |
-| `v/`, `hb/`, `bl/`, `d/`, `g/`, `t/`, `c/`, `b/` | Map data. The `.wasm` files are gzipped data, not WebAssembly |
+| `v/`, `hb/`, `b/` | Map data. The `.wasm` files are gzipped data, not WebAssembly |
 
 The Python scripts that collect the data and train the model are not in this repository yet.
 

@@ -22,10 +22,15 @@ const map = new maplibregl.Map({
   pitchWithRotate: false,
   minZoom: 2.5,
   maxZoom: 17,
-  bounds: [
-    [-125, 24.3],
-    [-66.5, 49.5],
-  ],
+  // the whole country, unless the link says where (site.js)
+  ...(START.at.length
+    ? { zoom: START.at[0], center: [START.at[2], START.at[1]] }
+    : {
+        bounds: [
+          [-125, 24.3],
+          [-66.5, 49.5],
+        ],
+      }),
   fitBoundsOptions: {
     padding: {
       left: innerWidth > 720 ? 390 : 20,

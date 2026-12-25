@@ -6,7 +6,7 @@
 const on = (id, event, handler) => document.getElementById(id).addEventListener(event, handler);
 
 // ---- view tabs and measure buttons (panel.js)
-for (const [id, view] of VIEW_BUTTONS) on(id, 'click', () => setView(view));
+for (const [id, view] of VIEW_BUTTONS) on(id, 'click', () => (SITE.views.includes(view) ? setView(view) : openOtherSite(view)));
 on('mValue', 'click', () => setMeasure('value'));
 on('mRent', 'click', () => setMeasure('rent'));
 on('mViolent', 'click', () => setCrime('violent'));
@@ -104,7 +104,8 @@ map.on('load', async () => {
   applyBase();
   syncAreaButtons();
   await setDataset('tract', true);
-  showBuildings();
+  if (START.view !== VIEW) setView(START.view);
+  else showBuildings();
   syncCities();
   if (DS === 'tract' && AREAS === 'bg') await setDataset('bg');
 });

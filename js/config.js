@@ -11,11 +11,12 @@
 // Version stamp: data files keep their names between versions, so tag every
 // local data request with this build's stamp (forces a fresh download after an update).
 // ---------------------------------------------------------------------------
-const BUILD = '12251630';
+const BUILD = '12251700';
 {
   const originalFetch = window.fetch.bind(window);
   window.fetch = (url, options) => {
     const isLocalFile = typeof url === 'string' && !/^(https?:|blob:|data:)/.test(url);
+    if (isLocalFile) url = dataPath(url); // some files live on the map's other site (site.js)
     return originalFetch(isLocalFile ? url + (url.includes('?') ? '&' : '?') + 'v=' + BUILD : url, options);
   };
 }
