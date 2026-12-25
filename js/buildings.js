@@ -16,6 +16,7 @@
 
 const HAS_BUILDINGS = true; // false in the claude.ai version (too large to include there)
 const BLDG_MINZ = 11; // buildings appear from this zoom
+const BLDG_KEEP = PHONE ? 3 : 16; // dot tiles kept in memory beyond those in view
 
 /*
   The two kinds. dir: dot tiles and meta.json; set: outline tiles (tiles.js); prop: the measure's field;
@@ -251,16 +252,15 @@ function renderBuildings() {
   // switching between buildings and areas changes the color scale, and the areas step back behind buildings
   if (was !== BLDG_ON) {
     applyAreaLayerStyle();
-    K.clear();
     applyMeasure();
   }
 }
 
-// keep memory in check: drop the tiles furthest from the view once more than 16 are loaded
+// keep memory in check: drop the tiles furthest from the view once more than BLDG_KEEP are loaded
 function evictBldgTiles() {
   const B = bkind(),
     BLDG = B.tiles;
-  if (BLDG.size <= 16) return;
+  if (BLDG.size <= BLDG_KEEP) return;
   const inView = new Set(bldgKeys()),
     c = map.getCenter(),
     n = 2 ** B.meta.z;
@@ -270,7 +270,7 @@ function evictBldgTiles() {
     .filter((k) => !inView.has(k))
     .map((k) => [k, Math.hypot(+k.split("_")[0] - cx, +k.split("_")[1] - cy)])
     .sort((a, b) => b[1] - a[1]);
-  for (const [k] of far.slice(0, BLDG.size - 16)) BLDG.delete(k);
+  for (const [k] of far.slice(0, BLDG.size - BLDG_KEEP)) BLDG.delete(k);
 }
 
 // the map refresh for views with buildings: fetch tiles in view, then draw
@@ -303,7 +303,7 @@ function hideBuildings() {
   applyAreaLayerStyle();
 }
 
-// the buildings in view, as { yb } or { v } records (for the legend and fitted colors); at most ~150,000, evenly sampled
+// the buildings in view, as { yb } or { v } records (for the legend and fitted colors); at most ~150,000 (phones: 30,000), evenly sampled
 function bldgInView() {
   const b = map.getBounds(),
     w = b.getWest(),
@@ -315,7 +315,7 @@ function bldgInView() {
     .map((k) => B.tiles.get(k))
     .filter(Boolean);
   const total = tiles.reduce((a, t) => a + t.n, 0),
-    step = Math.max(1, Math.floor(total / 150000)),
+    step = Math.max(1, Math.floor(total / (PHONE ? 30000 : 150000))),
     out = [];
   for (const t of tiles)
     for (let i = 0; i < t.n; i += step) {

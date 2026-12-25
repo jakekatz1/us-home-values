@@ -17,6 +17,8 @@ const map = new maplibregl.Map({
   style: MAP_STYLE,
   attributionControl: false,
   dragRotate: false,
+  // phones: draw at 2x at most (3x takes over twice the memory for little to see) and keep few off-screen tiles
+  ...(PHONE ? { pixelRatio: Math.min(2, devicePixelRatio), maxTileCacheSize: 6 } : {}),
   pitchWithRotate: false,
   minZoom: 2.5,
   maxZoom: 17,
@@ -42,6 +44,22 @@ map.addControl(
   }),
   'bottom-right'
 );
+// the credits start folded into their "i" button (tap it to read them); the map library would open them
+{
+  const credits = document.querySelector('.maplibregl-ctrl-attrib');
+  const fold = () => {
+    credits.classList.remove('maplibregl-compact-show');
+    credits.removeAttribute('open');
+  };
+  // the library opens them once, when it first fills them in: undo that one time
+  const watch = new MutationObserver(() => {
+    if (!credits.classList.contains('maplibregl-compact-show')) return;
+    watch.disconnect();
+    fold();
+  });
+  if (credits.classList.contains('maplibregl-compact-show')) fold();
+  else watch.observe(credits, { attributes: true });
+}
 
 // the fill color from the feature state k, for the current measure's ramp
 // prettier-ignore

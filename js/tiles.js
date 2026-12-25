@@ -16,7 +16,7 @@
 
 let VT_META = null;
 const VT_BUNDLES = new Map(); // "set/key" -> Promise of { index: Map("z/x/y" -> [start, end]), bytes }
-const VT_KEEP = 10; // bundles kept in memory
+const VT_KEEP = PHONE ? 4 : 10; // bundles kept in memory
 
 // the bundle holding a tile: [set, key], or null where there are no shapes. A band of zooms can borrow another
 // set's bundles (block groups use the tract tiles when zoomed out).

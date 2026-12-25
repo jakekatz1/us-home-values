@@ -422,7 +422,6 @@ function setMeasure(m) {
   if (VIEW !== "price") return;
   if (m !== "value") hideBuildings();
   measure = m;
-  K.clear();
   applyMeasure();
   showBuildings();
 }

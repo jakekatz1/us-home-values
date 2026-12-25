@@ -183,3 +183,8 @@ function placeTip(point) {
   tip.style.left = x + 'px';
   tip.style.top = y + 'px';
 }
+
+// touch screens: a tap shows the box; moving the map puts it away
+map.on('movestart', (e) => {
+  if (e.originalEvent && matchMedia('(hover: none)').matches) tip.style.display = 'none';
+});

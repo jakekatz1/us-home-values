@@ -126,7 +126,21 @@ function fitBreaks() {
 // which turns on their stripes.
 function paintClasses() {
   const zip = DS === 'zip';
+  // zoomed in on single buildings, only the areas around the view matter: recoloring the whole country (327,000
+  // areas) each time buildings appear froze phones. The rest catch up when they come into view or on zooming out.
+  let w = -Infinity,
+    e = Infinity,
+    s = -Infinity,
+    n = Infinity;
+  if (BLDG_ON) {
+    const b = map.getBounds(),
+      dx = 2 * (b.getEast() - b.getWest()),
+      dy = 2 * (b.getNorth() - b.getSouth());
+    [w, e, s, n] = [b.getWest() - dx, b.getEast() + dx, b.getSouth() - dy, b.getNorth() + dy];
+  }
   for (const f of ALL.features) {
+    const [x, y] = f._c;
+    if (x < w || x > e || y < s || y > n) continue;
     const p = f.properties;
     const k = classOf(p);
     if (K.get(f._n) === k) continue;

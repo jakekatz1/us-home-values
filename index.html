@@ -6,6 +6,9 @@
     css/style.css   how everything looks
     js/*.js         what it does (loaded in order at the bottom of this file; see js/main.js first)
 
+  The ?v= number on the css and js links changes with every update, so a browser never mixes old saved files with
+  new ones (it is the same number as BUILD in js/config.js).
+
   Words written like __THIS__ are filled in by build.py (data dates, counts, and the parts that differ
   between the claude.ai version and the website version).
 -->
@@ -22,7 +25,7 @@
       href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@500;700;800&family=Instrument+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap"
     />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
-    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/style.css?v=12241945" />
   </head>
 
   <body>
@@ -151,7 +154,7 @@
           <summary>What's new</summary>
           <p>
             <strong>v19</strong>, Dec 24, 2026: on phones, the down button at the top of the menu hides it, for a
-            full-screen map; the Menu button brings it back.
+            full-screen map; the arrow button at the bottom brings it back.
           </p>
           <p>
             <strong>v18</strong>, Dec 24, 2026: in Prices, zoomed in on the Bay Area or Los Angeles County, every home now
@@ -341,9 +344,8 @@
       </section>
     </aside>
     <!-- phones only: bring the menu back -->
-    <button type="button" id="menuUp" hidden>
+    <button type="button" id="menuUp" aria-label="Show the menu" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" /></svg>
-      Menu
     </button>
 
     <div class="tip" id="tip" role="tooltip"></div>
@@ -354,22 +356,22 @@
     <script src="https://cdn.jsdelivr.net/npm/deck.gl@9.2.11/dist.min.js"></script>
 
     <!-- This page's code, in load order. Each file only defines things; main.js (last) wires them up and starts the map. -->
-    <script src="js/config.js"></script>
-    <script src="js/state.js"></script>
-    <script src="js/data.js"></script>
-    <script src="js/tiles.js"></script>
-    <script src="js/display.js"></script>
-    <script src="js/basemap-street.js"></script>
-    <script src="js/map.js"></script>
-    <script src="js/colors.js"></script>
-    <script src="js/range.js"></script>
-    <script src="js/panel.js"></script>
-    <script src="js/sheet.js"></script>
-    <script src="js/race.js"></script>
-    <script src="js/buildings.js"></script>
-    <script src="js/tooltip.js"></script>
-    <script src="js/labels.js"></script>
-    <script src="js/search.js"></script>
-    <script src="js/main.js"></script>
+    <script src="js/config.js?v=12241945"></script>
+    <script src="js/state.js?v=12241945"></script>
+    <script src="js/data.js?v=12241945"></script>
+    <script src="js/tiles.js?v=12241945"></script>
+    <script src="js/display.js?v=12241945"></script>
+    <script src="js/basemap-street.js?v=12241945"></script>
+    <script src="js/map.js?v=12241945"></script>
+    <script src="js/colors.js?v=12241945"></script>
+    <script src="js/range.js?v=12241945"></script>
+    <script src="js/panel.js?v=12241945"></script>
+    <script src="js/sheet.js?v=12241945"></script>
+    <script src="js/race.js?v=12241945"></script>
+    <script src="js/buildings.js?v=12241945"></script>
+    <script src="js/tooltip.js?v=12241945"></script>
+    <script src="js/labels.js?v=12241945"></script>
+    <script src="js/search.js?v=12241945"></script>
+    <script src="js/main.js?v=12241945"></script>
   </body>
 </html>
