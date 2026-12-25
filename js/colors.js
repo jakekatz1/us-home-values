@@ -43,7 +43,8 @@ function valueOfK(k) {
 // the areas whose center is in view and that have a value for the current measure.
 // (Block groups: tract records stand in below FINEZ, block-group records above it.)
 function inView() {
-  if (BLDG_ON) return bldgInView();
+  if (BLDG_ON) return HD.on ? bldgInView().concat(homeDotsInView()) : bldgInView();
+  if (HD.on) return homeDotsInView();
   const b = map.getBounds(),
     w = b.getWest(),
     e = b.getEast(),
@@ -89,11 +90,8 @@ function minStep(m, b) {
 function fitBreaks() {
   for (const m in MEASURES) BR[m] = MEASURES[m].breaks.slice();
   // single buildings span far more years than area medians, so they get their own national scale
-  // (and single homes in California their own price scale)
-  if (BLDG_ON) {
-    BR.built = BUILDING_BREAKS.slice();
-    BR.value = HOME_BREAKS.slice();
-  }
+  if (BLDG_ON) BR.built = BUILDING_BREAKS.slice();
+  if (pickScale()) BR.value = HOME_BREAKS.slice(); // homes in expensive areas (homes.js)
   FITTED = false;
   if (!ALL || !FIT) return;
 
@@ -132,7 +130,7 @@ function paintClasses() {
     e = Infinity,
     s = -Infinity,
     n = Infinity;
-  if (BLDG_ON) {
+  if (BLDG_ON || (HD.on && map.getZoom() >= 7)) {
     const b = map.getBounds(),
       dx = 2 * (b.getEast() - b.getWest()),
       dy = 2 * (b.getNorth() - b.getSouth());
@@ -164,6 +162,6 @@ function applyMeasure() {
   applyHatch();
   syncRange();
   applyRange();
-  if (BLDG_ON) renderBuildings();
+  if (BLDG_ON || HD.on) renderBuildings();
   drawHist();
 }

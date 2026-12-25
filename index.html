@@ -22,10 +22,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@500;700;800&family=Instrument+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700&family=Instrument+Sans:wght@400;500;600&display=swap"
     />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
-    <link rel="stylesheet" href="css/style.css?v=12241990" />
+    <link rel="stylesheet" href="css/style.css?v=12242330" />
     <style>
       /* phones: the buttons that hide the menu and bring it back (see the start of the body) */
       #menuHide,
@@ -45,13 +45,9 @@
         .menu-down {
           display: grid;
           place-items: center;
-          flex: none;
-          position: sticky;
-          top: 0;
-          z-index: 1;
-          height: 48px;
-          background: #161b25;
-          border-bottom: 1px solid #2c3343;
+          align-self: stretch;
+          min-height: 48px;
+          border-left: 1px solid #2c3343;
         }
         .menu-down,
         .menu-up {
@@ -104,10 +100,6 @@
     <div id="map" role="region" aria-label="Map of the United States"></div>
 
     <aside class="panel" aria-label="Map controls">
-      <!-- phones only: hide the menu -->
-      <label for="menuHide" class="menu-down" title="Hide the menu">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
-      </label>
       <!-- ============ Views: which topic the map shows ============ -->
       <div class="views" role="group" aria-label="Map">
         <button type="button" id="vPrice" aria-pressed="true">Prices</button>
@@ -116,46 +108,17 @@
         <button type="button" id="vCommute" aria-pressed="false">Commute</button>
         <button type="button" id="vCrime" aria-pressed="false">Crime</button>
         <button type="button" id="vAge" aria-pressed="false">Age</button>
+        <!-- phones only: hide the menu -->
+        <label for="menuHide" class="menu-down" title="Hide the menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
+        </label>
       </div>
 
-      <!-- ============ Title, measure switches, legend ============ -->
-      <section>
-        <div class="eyebrow" id="eyebrow">United States, by ZIP code</div>
-        <h1 id="h1">Home values <span>&amp; rents</span></h1>
-        <p class="lede" id="lede"></p>
+      <!-- ============ Title, number, legend ============ -->
+      <section class="legend">
+        <h1 id="h1">Home values</h1>
 
-        <!-- Prices view: value or rent -->
-        <div class="seg" role="group" aria-label="Measure" id="measureSeg">
-          <button type="button" id="mValue" aria-pressed="true">Home value</button>
-          <button type="button" id="mRent" aria-pressed="false">Monthly rent</button>
-        </div>
-
-        <!-- Commute view: which way of getting to work -->
-        <div class="seg seg-sm seg5" role="group" aria-label="Way to work" id="commuteSeg" hidden>
-          <button type="button" id="cDA" aria-pressed="true">Drive alone</button>
-          <button type="button" id="cCP" aria-pressed="false">Carpool</button>
-          <button type="button" id="cTR" aria-pressed="false">Transit</button>
-          <button type="button" id="cWB" aria-pressed="false">Walk, bike</button>
-          <button type="button" id="cWH" aria-pressed="false">At home</button>
-        </div>
-
-        <!-- Crime view: violent or property -->
-        <div class="seg" role="group" aria-label="Crime type" id="crimeSeg" hidden>
-          <button type="button" id="mViolent" aria-pressed="true">Violent crime</button>
-          <button type="button" id="mProperty" aria-pressed="false">Property crime</button>
-        </div>
-
-        <!-- Which areas to color: finest to coarsest -->
-        <div class="seg seg-sm seg3" role="group" aria-label="Areas" id="areaSeg">
-          <button type="button" id="dBg" aria-pressed="true">Block groups <small>Census, finest</small></button>
-          <button type="button" id="dTract" aria-pressed="false">Tracts <small>Census</small></button>
-          <button type="button" id="dZip" aria-pressed="false">ZIP codes <small id="zipSrc">Zillow</small></button>
-        </div>
-
-        <!-- Race view legend (filled in by race.js) -->
-        <div id="raceLegend" class="race" hidden></div>
-
-        <!-- Other views: big number, histogram legend, highlight range (filled in by panel.js and range.js) -->
+        <!-- big number, histogram legend, highlight range (filled in by panel.js and range.js) -->
         <div class="big" id="bigRow">
           <span class="num" id="bigNum"></span>
           <span class="what" id="bigWhat"></span>
@@ -172,20 +135,49 @@
             <button type="button" class="linkbtn" id="rngReset" hidden>Show all</button>
           </div>
         </div>
-        <p class="note" id="legendNote"></p>
-        <p class="note scale-row" id="scaleRow"><span id="scaleText"></span></p>
+
+        <!-- Race view legend (filled in by race.js) -->
+        <div id="raceLegend" class="race" hidden></div>
       </section>
 
-      <!-- ============ Search ============ -->
-      <section>
-        <div class="eyebrow">Go to a ZIP code or city</div>
+      <!-- ============ What to show ============ -->
+      <section class="choices">
+        <!-- Prices view: value or rent -->
+        <div class="seg" role="group" aria-label="Measure" id="measureSeg">
+          <button type="button" id="mValue" aria-pressed="true">Home value</button>
+          <button type="button" id="mRent" aria-pressed="false">Monthly rent</button>
+        </div>
+
+        <!-- Commute view: which way of getting to work -->
+        <div class="seg seg5" role="group" aria-label="Way to work" id="commuteSeg" hidden>
+          <button type="button" id="cDA" aria-pressed="true">Drive alone</button>
+          <button type="button" id="cCP" aria-pressed="false">Carpool</button>
+          <button type="button" id="cTR" aria-pressed="false">Transit</button>
+          <button type="button" id="cWB" aria-pressed="false">Walk, bike</button>
+          <button type="button" id="cWH" aria-pressed="false">At home</button>
+        </div>
+
+        <!-- Crime view: violent or property -->
+        <div class="seg" role="group" aria-label="Crime type" id="crimeSeg" hidden>
+          <button type="button" id="mViolent" aria-pressed="true">Violent crime</button>
+          <button type="button" id="mProperty" aria-pressed="false">Property crime</button>
+        </div>
+
+        <!-- Homes as dots, or areas from finest to coarsest -->
+        <div class="seg seg3" role="group" aria-label="Show" id="areaSeg">
+          <button type="button" id="dHomes" aria-pressed="true">Homes</button>
+          <button type="button" id="dBg" aria-pressed="false">Block groups</button>
+          <button type="button" id="dTract" aria-pressed="false">Tracts</button>
+          <button type="button" id="dZip" aria-pressed="false">ZIP codes</button>
+        </div>
+
         <form class="search" id="search">
           <input
             id="q"
             list="cityList"
-            placeholder="e.g. 94110, Denver, Boise"
+            placeholder="Go to a city or ZIP code"
             autocomplete="off"
-            aria-label="ZIP code or city"
+            aria-label="City or ZIP code"
           />
           <button>Go</button>
         </form>
@@ -193,38 +185,48 @@
         <p class="msg" id="msg" role="status"></p>
       </section>
 
-      <!-- ============ Display switches ============ -->
-      <section>
-        <label class="tog"><input type="checkbox" id="tBase" checked /> Background map</label>
-        <div class="opac" id="opacRow">
-          <label for="opac">Color strength</label>
-          <input type="range" id="opac" min="15" max="100" step="5" value="55" />
-          <output id="opacOut" for="opac">55%</output>
-        </div>
-        <div class="opac moderow">
-          <span>Map style</span>
-          <div class="seg seg-sm" role="group" aria-label="Map style">
-            <button type="button" id="mLight" aria-pressed="true">Light</button>
-            <button type="button" id="mDark" aria-pressed="false">Dark</button>
-          </div>
-        </div>
-        <label class="tog" id="censusRow">
-          <input type="checkbox" id="tCensus" checked /> Census rent where Zillow has none <small id="nCensus"></small>
-        </label>
-        <label class="tog"><input type="checkbox" id="tCity" checked /> City names</label>
-        <label class="tog"><input type="checkbox" id="tState" checked /> State lines</label>
-        <details class="adv">
-          <summary>Advanced</summary>
-          <label class="tog"><input type="checkbox" id="tFit" /> Fit colors to the view</label>
-          <label class="tog"><input type="checkbox" id="tBorders" /> Borders around areas</label>
+      <!-- ============ Everything else, folded away ============ -->
+      <section class="folds">
+        <details>
+          <summary>What am I looking at?</summary>
+          <p class="lede" id="lede"></p>
+          <p class="note" id="legendNote"></p>
+          <p class="note" id="scaleRow"><span id="scaleText"></span></p>
         </details>
-      </section>
-
-      <!-- ============ Changelog and sources ============ -->
-      <section>
+        <details>
+          <summary>Map settings</summary>
+          <div class="settings">
+            <label class="tog"><input type="checkbox" id="tBase" checked /> Street map</label>
+            <div class="opac" id="opacRow">
+              <label for="opac">Color strength</label>
+              <input type="range" id="opac" min="15" max="100" step="5" value="55" />
+              <output id="opacOut" for="opac">55%</output>
+            </div>
+            <div class="opac moderow">
+              <span>Map style</span>
+              <div class="seg" role="group" aria-label="Map style">
+                <button type="button" id="mLight" aria-pressed="true">Light</button>
+                <button type="button" id="mDark" aria-pressed="false">Dark</button>
+              </div>
+            </div>
+            <label class="tog"><input type="checkbox" id="tCity" checked /> Place names</label>
+            <label class="tog"><input type="checkbox" id="tState" checked /> State lines</label>
+            <label class="tog"><input type="checkbox" id="tBorders" /> Borders around areas</label>
+            <label class="tog"><input type="checkbox" id="tFit" /> Fit colors to the view</label>
+            <label class="tog" id="censusRow">
+              <input type="checkbox" id="tCensus" checked /> Census rent where Zillow has none <small id="nCensus"></small>
+            </label>
+          </div>
+        </details>
         <details>
           <summary>What's new</summary>
-          <p>Page version 12241990</p>
+          <p>Page version 12242330</p>
+          <p>
+            <strong>v20</strong>, Dec 24, 2026: home values now show as dots across the whole country, zoomed out too, and
+            building by building in New York, Chicago, Philadelphia, Washington, Houston, Dallas, Phoenix, Miami and
+            Orange County. Place names sit on top of the dots and step aside up close. The menu is redesigned: the numbers
+            come first, and explanations and settings fold away.
+          </p>
           <p>
             <strong>v19</strong>, Dec 24, 2026: on phones, the down button at the top of the menu hides it, for a
             full-screen map; the arrow button at the bottom brings it back.
@@ -345,6 +347,16 @@
             and Napa counties; building outlines from the counties and USA Structures (FEMA, Oak Ridge National Laboratory).
           </p>
           <p>
+            <strong>Home dots elsewhere</strong> are an illustration of each neighborhood's mix, not estimates for single
+            homes. Outside the Bay Area and Los Angeles County, there is one dot for every 10 homes (houses, and homes
+            lived in by their owners), placed at random in its block group's 2020 Census blocks by population. Its value is
+            drawn from the block group's own spread of owner-reported home values (Census Bureau, American Community Survey
+            2020–2024, tables B25075 and B25032). Each ZIP code's lower, middle and upper thirds are then moved to
+            Zillow's typical values for November 2026. In metros with building records (the Age view's), every building
+            up to about 1,000 square metres on the ground gets one of its block group's values, larger buildings the higher
+            ones.
+          </p>
+          <p>
             <strong>Monthly rent</strong> is the Zillow Observed Rent Index (ZORI) for September 2026 where Zillow
             publishes one (8,333 ZIP codes, mostly cities and suburbs): the typical asking rent for listed homes
             and apartments, smoothed. Where Zillow has no rent, the map shows (striped) the Census Bureau's median gross
@@ -429,21 +441,22 @@
     <script src="https://cdn.jsdelivr.net/npm/deck.gl@9.2.11/dist.min.js"></script>
 
     <!-- This page's code, in load order. Each file only defines things; main.js (last) wires them up and starts the map. -->
-    <script src="js/config.js?v=12241990"></script>
-    <script src="js/state.js?v=12241990"></script>
-    <script src="js/data.js?v=12241990"></script>
-    <script src="js/tiles.js?v=12241990"></script>
-    <script src="js/display.js?v=12241990"></script>
-    <script src="js/basemap-street.js?v=12241990"></script>
-    <script src="js/map.js?v=12241990"></script>
-    <script src="js/colors.js?v=12241990"></script>
-    <script src="js/range.js?v=12241990"></script>
-    <script src="js/panel.js?v=12241990"></script>
-    <script src="js/race.js?v=12241990"></script>
-    <script src="js/buildings.js?v=12241990"></script>
-    <script src="js/tooltip.js?v=12241990"></script>
-    <script src="js/labels.js?v=12241990"></script>
-    <script src="js/search.js?v=12241990"></script>
-    <script src="js/main.js?v=12241990"></script>
+    <script src="js/config.js?v=12242330"></script>
+    <script src="js/state.js?v=12242330"></script>
+    <script src="js/data.js?v=12242330"></script>
+    <script src="js/tiles.js?v=12242330"></script>
+    <script src="js/display.js?v=12242330"></script>
+    <script src="js/basemap-street.js?v=12242330"></script>
+    <script src="js/map.js?v=12242330"></script>
+    <script src="js/colors.js?v=12242330"></script>
+    <script src="js/range.js?v=12242330"></script>
+    <script src="js/panel.js?v=12242330"></script>
+    <script src="js/race.js?v=12242330"></script>
+    <script src="js/homes.js?v=12242330"></script>
+    <script src="js/buildings.js?v=12242330"></script>
+    <script src="js/tooltip.js?v=12242330"></script>
+    <script src="js/labels.js?v=12242330"></script>
+    <script src="js/search.js?v=12242330"></script>
+    <script src="js/main.js?v=12242330"></script>
   </body>
 </html>

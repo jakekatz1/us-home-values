@@ -12,6 +12,9 @@ let measure = 'value';
 // which areas are on the map: 'bg' | 'tract' | 'zip' | 'crime' ('' until the first set loads)
 let DS = '';
 
+// the areas last picked with the buttons
+let AREAS = 'bg';
+
 // the area set to return to when leaving the Crime view
 let PREVDS = 'bg';
 

@@ -168,14 +168,13 @@ async function setDataset(ds, interim) {
   if (ds !== 'crime' && DS === 'crime' && VIEW === 'crime') return;
 
   if (!interim) {
-    document.getElementById('dZip').setAttribute('aria-pressed', String(ds === 'zip'));
-    document.getElementById('dTract').setAttribute('aria-pressed', String(ds === 'tract'));
-    document.getElementById('dBg').setAttribute('aria-pressed', String(ds === 'bg'));
+    AREAS = ds;
+    syncAreaButtons();
   }
   const loading = document.getElementById('loading');
   const names = { zip: 'ZIP codes', tract: 'Census tracts', crime: 'police areas', bg: 'block groups' };
   loading.textContent = 'Loading ' + names[ds] + '…';
-  loading.hidden = false;
+  loading.hidden = homesPicked(); // home dots don't wait for the areas
 
   if (!DSDATA[ds]) await loadDataset(ds);
 

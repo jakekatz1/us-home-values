@@ -50,8 +50,7 @@ function setHeader() {
         : "Census block groups";
   const areasLine = `<strong>${n.toLocaleString()} ${what}</strong>`;
   const set = (eyebrow, title, lede) => {
-    if (eyebrow != null) $("eyebrow").textContent = eyebrow;
-    $("h1").innerHTML = title;
+    $("h1").textContent = title;
     $("lede").innerHTML = lede;
   };
 
@@ -60,7 +59,7 @@ function setHeader() {
     const per = RACE_PER() === 1 ? "one person" : RACE_PER() + " people";
     return set(
       "United States, one dot per person",
-      "Race <span>&amp; ethnicity</span>",
+      "Race and ethnicity",
       `<strong>${people} people</strong> as colored dots, by race and Hispanic or Latino origin, from the 2020 Census. Each dot stands for ${per}, placed at random within its Census block.`,
     );
   }
@@ -73,7 +72,7 @@ function setHeader() {
         : `Offenses reported to the FBI in 2025 per 1,000 residents, for <strong>${P.filter((p) => p.kind === "c" || p.kind === "k").length.toLocaleString()} city and county police areas</strong> covering ${(C.covered_pop / 1e6).toFixed(0)} million people. Across them: <strong>${((1000 * C.v) / C.covered_pop).toFixed(1)} violent</strong> and <strong>${((1000 * C.p) / C.covered_pop).toFixed(1)} property crimes</strong> per 1,000 residents.`;
     return set(
       "United States, by police agency",
-      "Reported <span>crime</span>",
+      "Reported crime",
       lede,
     );
   }
@@ -89,7 +88,7 @@ function setHeader() {
   if (VIEW === "age") {
     return set(
       eyebrow,
-      "Age of <span>homes</span>",
+      "Age of homes",
       `${areasLine} colored by the median year their homes were built, from the Census Bureau's 2020–2024 survey. Half of all US homes were built before <strong>1980</strong>.`,
     );
   }
@@ -97,7 +96,7 @@ function setHeader() {
   if (VIEW === "commute") {
     return set(
       eyebrow,
-      "Getting <span>to work</span>",
+      "Getting to work",
       `${areasLine} colored by the share of workers who ${MEASURES[measure].verb}, from the Census Bureau's 2020–2024 survey. Nationally, 68.8% drove alone, 8.5% carpooled, 3.2% took transit, 2.8% walked or biked and 15.1% worked from home.`,
     );
   }
@@ -112,15 +111,16 @@ function setHeader() {
   if (VIEW === "income") {
     return set(
       eyebrow,
-      "Household <span>income</span>",
+      "Household income",
       `${areasLine} colored by median household income, from the Census Bureau's 2020–2024 survey. Half of these areas have a median under <strong>${md}</strong> a year.`,
     );
   }
-  const lede =
-    DS === "zip"
+  const lede = homesPicked()
+    ? `<strong>About 96 million homes</strong>, as dots colored by value. Zoomed out, each dot stands for 250, 50 or 10 homes. In the Bay Area and Los Angeles County the dots are real homes with this map's own estimates. Everywhere else they show each neighborhood's mix: the values owners reported to the Census Bureau, moved to today's prices with Zillow's figures.`
+    : DS === "zip"
       ? `<strong>${vals.length.toLocaleString()} ZIP codes</strong> colored by Zillow's typical home value for ${monthName(META.zhvi_month)}, or by monthly rent. Half of these ZIPs have a typical value under <strong>${md}</strong>.`
       : `${areasLine} colored by median home value or median rent, from the Census Bureau's 2020–2024 survey. Half of these areas have a median value under <strong>${md}</strong>.`;
-  set(eyebrow, "Home values <span>&amp; rents</span>", lede);
+  set(eyebrow, measure === "rent" ? "Monthly rents" : "Home values", lede);
 }
 
 // ---------------------------------------------------------------------------
@@ -134,7 +134,7 @@ function drawHist() {
     ? FITTED
       ? "Colors fit what is in view (set under Advanced)."
       : "Too few areas in view to fit colors: national scale."
-    : `Colors use one ${BLDG_ON && measure === "value" ? "scale for California home prices" : "national scale"} (fit them to the view under Advanced).`;
+    : `Colors use one ${HD.high ? "scale for expensive areas" : "national scale"} (fit them to the view under Advanced).`;
   const [num, what, note] = legendText(vis);
   $("bigNum").textContent = num;
   $("bigWhat").innerHTML = what;
@@ -165,7 +165,7 @@ function histogramSVG(vis) {
     const dim = (i + 1) / NC <= ka || i / NC > kb ? ' opacity="0.22"' : "";
     const h = max ? Math.max(c ? 2 : 0, (c / max) * H) : 0;
     const hs = max ? (striped[i] / max) * H : 0;
-    s += `<rect x="${i * bw + 1}" y="${H - h}" width="${bw - 2}" height="${h}" rx="1.5" fill="${rampFor(measure)[i]}"${dim}><title>${c.toLocaleString()} ${BLDG_ON ? (VIEW === "age" ? "buildings (sampled)" : "homes (sampled)") : DATASETS[DS].many}</title></rect>`;
+    s += `<rect x="${i * bw + 1}" y="${H - h}" width="${bw - 2}" height="${h}" rx="1.5" fill="${rampFor(measure)[i]}"${dim}><title>${c.toLocaleString()} ${BLDG_ON || HD.on ? (VIEW === "age" ? "buildings (sampled)" : "homes (sampled)") : DATASETS[DS].many}</title></rect>`;
     if (hs > 0.5)
       s += `<rect x="${i * bw + 1}" y="${H - hs}" width="${bw - 2}" height="${hs}" fill="url(#hp)"/>`;
   });
@@ -195,10 +195,7 @@ function histogramSVG(vis) {
   return s;
 }
 
-const homesNote = () =>
-  HAS_BUILDINGS && measure === "value"
-    ? " <b>Zoom in</b> on the Bay Area or Los Angeles County to see an estimate for every home."
-    : "";
+const METRO_NAMES = "New York, Chicago, Philadelphia, Washington, Houston, Dallas, Phoenix, Miami or Orange County";
 
 // [big number, what it is, note under the legend] for the current measure
 function legendText(vis) {
@@ -296,13 +293,21 @@ function legendText(vis) {
     ];
   }
 
-  // Prices zoomed in on single homes
-  if (measure === "value" && BLDG_ON) {
+  // Prices, homes as dots
+  if (measure === "value" && (BLDG_ON || HD.on)) {
+    const own = bldgKeys(BKINDS.value).some((k) => k[0] !== "m"),
+      close = BLDG_ON;
     return [
       med ? short$(med) : "—",
-      `median home in view, estimated value<br>this map's estimates, November 2026`,
+      close && own
+        ? "typical home in view<br>this map's estimates, Nov 2026"
+        : "typical home in view<br>sampled, at Nov 2026 prices",
       scale +
-        ` Every house, condo and small (two to four unit) building in the nine Bay Area counties and Los Angeles County, <b>estimated by this map</b> from county property records and recent sales. <b>Not Zestimates</b>, though checked against them: half of a test sample came within 10% and about three quarters within 20%. Remodels and views aren't in the records, so single homes can be well off. Larger apartment buildings, shops and offices have no estimate. Estimates are rougher in Santa Clara, San Mateo, Marin and Alameda counties.`,
+        (close && own
+          ? ` Each dot or outline is a house, condo building or small (two to four unit) building, <b>estimated by this map</b> from county property records and recent sales. <b>Not Zestimates</b>, though checked against them: half of a test sample came within 10% and about three quarters within 20%. Remodels and views aren't in the records, so single homes can be well off. Larger apartment buildings, shops and offices have no estimate. Rougher in Santa Clara, San Mateo, Marin and Alameda counties.`
+          : close
+            ? ` Each dot is a real building, but its color is <b>not an estimate for that building</b>: it is one value from its block group's own mix, with bigger buildings given the higher ones. Good for comparing neighborhoods, not single homes.`
+            : ` Each dot stands for about <b>${homesPerDot()} homes</b> and sits somewhere in the right Census block, not on a particular home. In the Bay Area and Los Angeles County the values are this map's own home estimates; elsewhere they follow each block group's mix of values. <b>Zoom in</b> on those areas for every home, or on ${METRO_NAMES} for every building.`),
     ];
   }
 
@@ -325,8 +330,7 @@ function legendText(vis) {
           ? zoomNote
           : DS === "bg"
             ? " Block groups (a few city blocks, about 1,500 people) have wide margins of error; hover to see them."
-            : "") +
-        homesNote(),
+            : ""),
     ];
   }
 
@@ -337,7 +341,7 @@ function legendText(vis) {
       med ? short$(med) : "—",
       `median ZIP in view, typical home value<br>${monthName(META.zhvi_month)}`,
       scale +
-        ` Bars count ZIP codes in view in each color. Grey ZIPs have no Zillow value (${(ALL.features.length - C.nv).toLocaleString()}, mostly rural or with few homes).` + homesNote(),
+        ` Bars count ZIP codes in view in each color. Grey ZIPs have no Zillow value (${(ALL.features.length - C.nv).toLocaleString()}, mostly rural or with few homes).`,
     ];
   }
   const census = $("tCensus").checked;
@@ -365,6 +369,29 @@ const VIEW_BUTTONS = [
 ];
 const pressed = (id) => $(id).getAttribute("aria-pressed") === "true";
 
+// the "Show" buttons: homes as dots (Home value only), or one of the area sets
+function syncAreaButtons() {
+  const homes = VIEW === "price" && measure === "value" && HAS_BUILDINGS;
+  $("dHomes").hidden = !homes;
+  $("areaSeg").classList.toggle("four", homes);
+  const now = homesPicked() ? "homes" : AREAS;
+  for (const [id, k] of [["dHomes", "homes"], ["dBg", "bg"], ["dTract", "tract"], ["dZip", "zip"]])
+    $(id).setAttribute("aria-pressed", String(k === now));
+}
+
+function pickAreas(k) {
+  const homes = measure === "value" && VIEW === "price";
+  if (homes) {
+    SHOW_HOMES = k === "homes";
+    if (!SHOW_HOMES) hideBuildings();
+  }
+  if (k !== "homes") setDataset(k);
+  syncAreaButtons();
+  setHeader();
+  applyMeasure();
+  showBuildings();
+}
+
 function setView(v) {
   hideBuildings(); // showBuildings, at the end, brings them back in the views that have them
   VIEW = v;
@@ -381,7 +408,6 @@ function setView(v) {
   $("raceLegend").hidden = !race;
   for (const id of ["bigRow", "hist", "rngRow", "legendNote", "scaleRow"])
     $(id).hidden = race;
-  $("zipSrc").textContent = v === "price" ? "Zillow" : "Census";
 
   // the measure that goes with this view (remembering the last button pressed in each)
   if (v === "price") measure = pressed("mRent") ? "rent" : "value";
@@ -390,6 +416,8 @@ function setView(v) {
   else if (v === "commute")
     measure = COMMUTE_BUTTONS.find(([id]) => pressed(id))[1];
   else if (crime) measure = pressed("mProperty") ? "property" : "violent";
+
+  syncAreaButtons();
 
   // Crime uses its own areas (police agencies); leaving it brings back the areas from before
   if (crime && DS !== "crime") {
@@ -422,6 +450,8 @@ function setMeasure(m) {
   if (VIEW !== "price") return;
   if (m !== "value") hideBuildings();
   measure = m;
+  syncAreaButtons();
+  setHeader();
   applyMeasure();
   showBuildings();
 }

@@ -277,6 +277,7 @@ function genDots() {
 function dotLayer(id, d, metres, minPx, maxPx, opacity, trigger) {
   return new deck.ScatterplotLayer({
     id,
+    ...belowNames(),
     data: {
       length: d.n,
       attributes: { getPosition: { value: d.pos, size: 2 }, getFillColor: { value: d.col, size: 4 } },
@@ -369,10 +370,10 @@ function updateRaceLegend() {
     `<p class="note">All groups except Hispanic or Latino are non-Hispanic; Hispanic or Latino people can be of any race. One dot for every ${perText} at this zoom, placed at random inside its Census block (in cities, a street block), so a dot marks a block, not a home.</p>`;
 }
 
-// the deck.gl layer on top of the map (race dots, buildings)
+// deck.gl, drawing the dots (race, homes, buildings) inside the map's own layer stack, so names can sit on top
 function ensureDeck() {
   if (deckOverlay) return;
-  deckOverlay = new deck.MapboxOverlay({ interleaved: false, layers: [] });
+  deckOverlay = new deck.MapboxOverlay({ interleaved: true, layers: [] });
   map.addControl(deckOverlay);
 }
 
@@ -389,10 +390,12 @@ async function showDots() {
     if (!DOTS.size) loadDotFile('0', 'd/0.wasm'); // something to show while block tiles load
     for (const k of blockKeys()) loadBlockTile(k);
   }
+  syncNames();
   renderDots();
   updateRaceLegend();
 }
 
 function hideDots() {
+  syncNames();
   if (deckOverlay) deckOverlay.setProps({ layers: [] });
 }

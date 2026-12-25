@@ -31,7 +31,7 @@ const BKINDS = {
 };
 for (const k of Object.values(BKINDS)) Object.assign(k, { meta: null, tiles: new Map(), dots: null, sig: "" });
 // the kind the page is on now, or null
-const bkind = () => (VIEW === "age" ? BKINDS.age : VIEW === "price" && measure === "value" ? BKINDS.value : null);
+const bkind = () => (VIEW === "age" ? BKINDS.age : homesPicked() ? BKINDS.value : null);
 
 const BLDGLOAD = new Set(); // tiles loading
 let BLDG_ON = false; // buildings are on the map right now
@@ -48,7 +48,11 @@ function bldgKeys(B = bkind()) {
     out = [];
   for (let x = tileX(b.getWest(), n); x <= tileX(b.getEast(), n); x++)
     for (let y = tileY(b.getNorth(), n); y <= tileY(b.getSouth(), n); y++)
+{
       if (B.meta.tiles[x + "_" + y]) out.push(x + "_" + y);
+      // home values: the age map's other metros, building by building ("m/", see homes.js for how they get a value)
+      if (B.meta.metro && B.meta.metro[x + "_" + y]) out.push("m/" + x + "_" + y);
+    }
   return out;
 }
 
@@ -57,30 +61,37 @@ async function loadBldgTile(B, k) {
   if (B.tiles.has(k) || BLDGLOAD.has(id)) return;
   BLDGLOAD.add(id);
   try {
-    const ab = await gunzipAB(B.dir + "/" + B.meta.z + "_" + k + ".wasm");
+    const ab = await gunzipAB(B.dir + "/" + (k[0] === "m" ? "m/" : "") + B.meta.z + "_" + k.replace("m/", "") + ".wasm");
     const { west, south, east, north, n } = readHeader(ab);
     const qx = new Uint16Array(ab.slice(HEADER, HEADER + 2 * n)),
       qy = new Uint16Array(ab.slice(HEADER + 2 * n, HEADER + 4 * n));
     const val = new Uint16Array(ab.slice(HEADER + 4 * n, HEADER + 6 * n)),
       size = new Uint8Array(ab.slice(HEADER + 6 * n, HEADER + 7 * n));
-    const pos = new Float32Array(2 * n),
-      radius = new Float32Array(n);
-    const dx = (east - west) / 65535,
+    // positions inside a box in map units (0..1 across the world), kept as 16-bit numbers
+    const box = [mercX(west), mercY(north), mercX(east), mercY(south)],
+      h = box[3] - box[1],
       dy = (north - south) / 65535;
+    const xy = new Uint16Array(2 * n),
+      radius = new Uint8Array(n); // in tenths of a metre
     for (let i = 0; i < n; i++) {
-      pos[2 * i] = west + qx[i] * dx;
-      pos[2 * i + 1] = south + qy[i] * dy;
+      xy[2 * i] = qx[i];
+      xy[2 * i + 1] = ((mercY(south + qy[i] * dy) - box[1]) / h) * 65535;
       const r = (size[i] & 127) / 2;
-      radius[i] = r > 0 ? Math.min(22, Math.max(3, r)) : 7; // big buildings capped so they don't cover the block; unknown size: a house
+      radius[i] = 10 * (r > 0 ? Math.min(22, Math.max(3, r)) : 7); // big buildings capped so they don't cover the block; unknown size: a house
     }
+    const metres = 40075017 * Math.cos((((south + north) / 2) * Math.PI) / 180); // one map unit, on the ground here
     B.tiles.set(k, {
       n,
-      pos,
+      box,
+      metres,
+      xy,
       val,
       radius,
       uncertain: size.map((s) => s >> 7),
       col: new Uint8Array(4 * n),
       colSig: "",
+      buf: null,
+      mix: k[0] === "m",
     });
   } catch (e) {
   } finally {
@@ -212,8 +223,75 @@ function styleAge(op) {
   );
 }
 
+// draw dots under the map's place and street names (the first text layer), so they stay readable
+function belowNames() {
+  const id = BASEMAP_HAS_LABELS && STREET.find((id) => map.getLayer(id) && map.getLayer(id).type === "symbol");
+  return id ? { beforeId: id } : {};
+}
+
+// the building dots: a small WebGL layer of the map's own (see homes.js), here with a size and color per dot
+let BLDG_DRAW = []; // the tiles being drawn
+const buildingDotLayer = {
+  id: "building-dots",
+  type: "custom",
+  onAdd(map, gl) {
+    this.gl = gl;
+    this.program = dotProgram(
+      gl,
+      `uniform mat4 m; uniform float perMetre, least;
+      in vec2 xy; in vec4 col; in float radius; out vec4 c; out float size;
+      void main() {
+        c = col;
+        size = 2.0 * max(least, radius * 0.1 * perMetre);
+        gl_Position = m * vec4(xy, 0.0, 1.0);
+        gl_PointSize = size + 1.0;
+      }`,
+      ["xy", "col", "radius"],
+    );
+    this.u = Object.fromEntries(["m", "perMetre", "least", "opacity"].map((n) => [n, gl.getUniformLocation(this.program, n)]));
+  },
+  render(gl, matrix) {
+    if (!BLDG_DRAW.length) return;
+    const px = map.getPixelRatio();
+    gl.useProgram(this.program);
+    dotBlending(gl);
+    gl.uniform1f(this.u.opacity, Math.min(1, colorOpacity() + 0.3));
+    gl.uniform1f(this.u.least, 1.4 * px);
+    for (const t of BLDG_DRAW) {
+      const first = !t.buf;
+      if (first) {
+        t.buf = { vao: gl.createVertexArray(), b: [0, 1, 2].map(() => gl.createBuffer()) };
+        gl.bindVertexArray(t.buf.vao);
+        dotAttribute(gl, 0, t.buf.b[0], t.xy, 2, gl.UNSIGNED_SHORT, true);
+        dotAttribute(gl, 1, t.buf.b[1], t.col, 4, gl.UNSIGNED_BYTE, true);
+        dotAttribute(gl, 2, t.buf.b[2], t.radius, 1, gl.UNSIGNED_BYTE, false);
+      } else {
+        gl.bindVertexArray(t.buf.vao);
+        if (t.buf.sig !== t.colSig) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, t.buf.b[1]);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, t.col);
+        }
+      }
+      t.buf.sig = t.colSig;
+      gl.uniformMatrix4fv(this.u.m, false, boxMatrix(matrix, t.box));
+      gl.uniform1f(this.u.perMetre, ((512 * 2 ** map.getZoom()) / t.metres) * px);
+      gl.drawArrays(gl.POINTS, 0, t.n);
+    }
+    gl.bindVertexArray(null);
+  },
+};
+function dropTile(B, k) {
+  const { buf } = B.tiles.get(k),
+    gl = buildingDotLayer.gl;
+  if (buf) {
+    buf.b.forEach((x) => gl.deleteBuffer(x));
+    gl.deleteVertexArray(buf.vao);
+  }
+  B.tiles.delete(k);
+}
+
 function renderBuildings() {
-  const was = BLDG_ON,
+  const was = BLDG_ON + "|" + HD.on,
     B = bkind();
   const all = wantBuildings() ? bldgKeys().filter((k) => B.tiles.has(k)) : [];
   BLDG_ON = all.length > 0;
@@ -221,36 +299,15 @@ function renderBuildings() {
   const keys = B && fpZoom(B) ? all.filter((k) => !B.dots.has(k)) : all;
   const op = Math.min(1, colorOpacity() + 0.3);
   styleFootprints(BLDG_ON ? B : null, op);
-  if (BLDG_ON || was) {
-    ensureDeck();
-    deckOverlay.setProps({
-      layers: keys.map((k) => {
-        const t = B.tiles.get(k);
-        colorTile(B, t);
-        return new deck.ScatterplotLayer({
-          id: B.dir + "-" + k,
-          data: {
-            length: t.n,
-            attributes: {
-              getPosition: { value: t.pos, size: 2 },
-              getFillColor: { value: t.col, size: 4 },
-              getRadius: { value: t.radius, size: 1 },
-            },
-          },
-          radiusUnits: "meters",
-          radiusMinPixels: 1.4,
-          radiusMaxPixels: 80,
-          stroked: false,
-          opacity: op,
-          pickable: true,
-          parameters: { depthTest: false },
-          updateTriggers: { getFillColor: t.colSig },
-        });
-      }),
-    });
-  }
+  HD.on = drawHomeDots();
+  const now = BLDG_ON + "|" + HD.on;
+  BLDG_DRAW = keys.map((k) => B.tiles.get(k));
+  for (const t of BLDG_DRAW) colorTile(B, t);
+  if (keys.length && !map.getLayer("building-dots")) map.addLayer(buildingDotLayer, belowNames().beforeId);
+  if (map.getLayer("building-dots")) map.triggerRepaint();
   // switching between buildings and areas changes the color scale, and the areas step back behind buildings
-  if (was !== BLDG_ON) {
+  if (was !== now) {
+    syncNames();
     applyAreaLayerStyle();
     applyMeasure();
   }
@@ -268,16 +325,16 @@ function evictBldgTiles() {
     cy = tileY(c.lat, n);
   const far = [...BLDG.keys()]
     .filter((k) => !inView.has(k))
-    .map((k) => [k, Math.hypot(+k.split("_")[0] - cx, +k.split("_")[1] - cy)])
+    .map((k) => [k, Math.hypot(+k.replace("m/", "").split("_")[0] - cx, +k.split("_")[1] - cy)])
     .sort((a, b) => b[1] - a[1]);
-  for (const [k] of far.slice(0, BLDG.size - BLDG_KEEP)) BLDG.delete(k);
+  for (const [k] of far.slice(0, BLDG.size - BLDG_KEEP)) dropTile(B, k);
 }
 
 // the map refresh for views with buildings: fetch tiles in view, then draw
 async function showBuildings() {
   const B = bkind();
   if (!HAS_BUILDINGS || !B) return;
-  for (const o of Object.values(BKINDS)) if (o !== B) o.tiles.clear(); // free the other kind's memory
+  for (const o of Object.values(BKINDS)) if (o !== B) for (const k of [...o.tiles.keys()]) dropTile(o, k); // free the other kind's memory
   if (!B.meta) {
     try {
       B.meta = await fetchJSON(B.dir + "/meta.json");
@@ -288,6 +345,7 @@ async function showBuildings() {
     drawHist(); // the legend can now name the covered metros
   }
   addFootprints(B);
+  if (homesPicked()) fetchHomeDots();
   if (wantBuildings()) {
     evictBldgTiles();
     for (const k of bldgKeys()) loadBldgTile(B, k);
@@ -297,19 +355,22 @@ async function showBuildings() {
 
 function hideBuildings() {
   styleFootprints(null);
-  if (!BLDG_ON) return;
-  BLDG_ON = false;
-  if (deckOverlay) deckOverlay.setProps({ layers: [] });
+  if (!BLDG_ON && !HD.on) return;
+  BLDG_ON = HD.on = HD.high = false;
+  HD.draw = [];
+  BLDG_DRAW = [];
+  syncNames();
+  map.triggerRepaint();
   applyAreaLayerStyle();
 }
 
 // the buildings in view, as { yb } or { v } records (for the legend and fitted colors); at most ~150,000 (phones: 30,000), evenly sampled
 function bldgInView() {
   const b = map.getBounds(),
-    w = b.getWest(),
-    e = b.getEast(),
-    s = b.getSouth(),
-    n = b.getNorth();
+    w = mercX(b.getWest()),
+    e = mercX(b.getEast()),
+    n = mercY(b.getNorth()),
+    s = mercY(b.getSouth());
   const B = bkind();
   const tiles = bldgKeys()
     .map((k) => B.tiles.get(k))
@@ -317,12 +378,14 @@ function bldgInView() {
   const total = tiles.reduce((a, t) => a + t.n, 0),
     step = Math.max(1, Math.floor(total / (PHONE ? 30000 : 150000))),
     out = [];
-  for (const t of tiles)
+  for (const t of tiles) {
+    const [X0, Y0, X1, Y1] = inBox(t.box, w, n, e, s);
     for (let i = 0; i < t.n; i += step) {
-      const x = t.pos[2 * i],
-        y = t.pos[2 * i + 1];
-      if (x >= w && x <= e && y >= s && y <= n) out.push({ [B.prop]: B.read(t.val[i]) });
+      const x = t.xy[2 * i],
+        y = t.xy[2 * i + 1];
+      if (x >= X0 && x <= X1 && y >= Y0 && y <= Y1) out.push({ [B.prop]: B.read(t.val[i]) });
     }
+  }
   return out;
 }
 
@@ -341,12 +404,25 @@ function buildingTip(point) {
     const f = map.queryRenderedFeatures(point, { layers: [B.set + "-fill"] })[0];
     if (f) return age ? buildingTipHtml(Math.floor(f.id / 2), f.id % 2 === 1) : homeTipHtml(unpackHome(f.id));
   }
-  if (!deckOverlay) return null;
-  const info = deckOverlay.pickObject({ x: point.x, y: point.y, radius: 4 });
-  if (!info || !info.layer || !info.layer.id.startsWith(B.dir + "-")) return null;
-  const t = B.tiles.get(info.layer.id.slice(3)),
-    i = info.index;
-  if (!t) return null;
+  // the nearest dot under the pointer (or within a few pixels of it)
+  const at = map.unproject(point),
+    X = mercX(at.lng),
+    Y = mercY(at.lat),
+    unit = 1 / (512 * 2 ** map.getZoom()); // one screen pixel, in map units
+  let t = null,
+    i = -1,
+    best = Infinity;
+  for (const u of BLDG_DRAW) {
+    const [x0, y0, x1, y1] = u.box,
+      sx = (x1 - x0) / 65535,
+      sy = (y1 - y0) / 65535;
+    if (X < x0 || X > x1 || Y < y0 || Y > y1) continue;
+    for (let j = 0; j < u.n; j++) {
+      const d = Math.hypot(x0 + u.xy[2 * j] * sx - X, y0 + u.xy[2 * j + 1] * sy - Y);
+      if (d < best && d < Math.max(4 * unit, (u.radius[j] * 0.1) / u.metres)) [best, t, i] = [d, u, j];
+    }
+  }
+  if (!t || t.mix) return null; // "mix" dots show the neighborhood's mix of values: its own box appears instead
   return age
     ? buildingTipHtml(t.val[i], !!t.uncertain[i])
     : homeTipHtml({ v: B.read(t.val[i]), rough: !!t.uncertain[i], kind: 0, homes: 1, beds: 0, sqft: 0 });

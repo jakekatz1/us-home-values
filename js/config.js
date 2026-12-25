@@ -11,7 +11,7 @@
 // Version stamp: data files keep their names between versions, so tag every
 // local data request with this build's stamp (forces a fresh download after an update).
 // ---------------------------------------------------------------------------
-const BUILD = '12241990';
+const BUILD = '12242330';
 {
   const originalFetch = window.fetch.bind(window);
   window.fetch = (url, options) => {
@@ -95,7 +95,7 @@ const MEASURES = {
 // the Age view zoomed in on buildings: one building's year, 1880 (deep violet) to 2021 and later (crimson)
 const BUILDING_BREAKS = [1880, 1900, 1910, 1920, 1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2008, 2015, 2021];
 
-// Prices zoomed in on single homes (Bay Area and Los Angeles County): a scale for California prices
+// home values where the typical home in view is expensive (pickScale in homes.js)
 const HOME_BREAKS = [350e3, 450e3, 550e3, 650e3, 750e3, 850e3, 950e3, 1.1e6, 1.3e6, 1.5e6, 1.8e6, 2.2e6, 3e6, 4.5e6, 7e6];
 
 const isCrime = (m) => m === 'violent' || m === 'property';

@@ -54,15 +54,15 @@ function vtBundle(set, key) {
   return p;
 }
 
-const EMPTY_TILE = new ArrayBuffer(0);
+const emptyTile = () => ({ data: new ArrayBuffer(0) }); // a new one each time: the map hands it over to a worker
 
 maplibregl.addProtocol('vt', async (params) => {
   const [set, z, x, y] = params.url.slice(5).split('/');
   const where = vtBundleKey(set, +z, +x, +y);
-  if (!where) return { data: EMPTY_TILE };
+  if (!where) return emptyTile();
   const b = await vtBundle(...where);
   const r = b.index.get(z + '/' + x + '/' + y);
-  if (!r) return { data: EMPTY_TILE };
+  if (!r) return emptyTile();
   return { data: await gunzip(new Uint8Array(b.bytes, r[0], r[1] - r[0])).arrayBuffer() };
 });
 

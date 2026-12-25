@@ -24,7 +24,7 @@ const inRange = () => {
 
 // opacities of the area colors and borders (used by every area layer)
 const fillOpacity = () => {
-  if (BLDG_ON) return colorOpacity() * 0.15; // buildings drawn on top: the areas only hint
+  if (BLDG_ON || HD.on) return colorOpacity() * 0.15; // buildings drawn on top: the areas only hint
   return rngOn() ? ['case', inRange(), colorOpacity(), colorOpacity() * 0.1] : colorOpacity();
 };
 const lineOpacity = () => (rngOn() ? ['case', inRange(), 1, 0.12] : 1);
@@ -86,7 +86,7 @@ function onRangeInput(e) {
   cancelAnimationFrame(rangeFrame);
   rangeFrame = requestAnimationFrame(() => {
     applyRange();
-    if (BLDG_ON) renderBuildings();
+    if (BLDG_ON || HD.on) renderBuildings();
     drawHist();
   });
 }
@@ -95,6 +95,6 @@ function resetRange() {
   RNG.lo = RNG.hi = null;
   syncRange();
   applyRange();
-  if (BLDG_ON) renderBuildings();
+  if (BLDG_ON || HD.on) renderBuildings();
   drawHist();
 }

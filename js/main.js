@@ -14,9 +14,10 @@ on('mProperty', 'click', () => setCrime('property'));
 for (const [id, m] of COMMUTE_BUTTONS) on(id, 'click', () => setCommute(m));
 
 // ---- which areas (map.js)
-on('dBg', 'click', () => setDataset('bg'));
-on('dTract', 'click', () => setDataset('tract'));
-on('dZip', 'click', () => setDataset('zip'));
+on('dHomes', 'click', () => pickAreas('homes'));
+on('dBg', 'click', () => pickAreas('bg'));
+on('dTract', 'click', () => pickAreas('tract'));
+on('dZip', 'click', () => pickAreas('zip'));
 
 // ---- highlight range (range.js)
 on('rLo', 'input', onRangeInput);
@@ -67,7 +68,7 @@ map.on('moveend', () => {
     showDots();
     setHeader();
   }
-  showBuildings(); // Age, and Prices > Home value
+  showBuildings(); // Age, and Prices > Home value > Homes
 });
 
 // ---- first load
@@ -99,7 +100,9 @@ map.on('load', async () => {
 
   addBase();
   applyBase();
+  syncAreaButtons();
   await setDataset('tract', true);
+  showBuildings();
   syncCities();
-  if (DS === 'tract' && document.getElementById('dBg').getAttribute('aria-pressed') === 'true') await setDataset('bg');
+  if (DS === 'tract' && AREAS === 'bg') await setDataset('bg');
 });

@@ -128,6 +128,46 @@ function applyBase() {
   const k = roadOpacity();
   for (const [id, o] of OVER) if (map.getLayer(id)) map.setPaintProperty(id, 'line-opacity', scaleOpacity(o, k));
 
+  NAMES_ON = null; // the loop above reset the names
+  syncNames();
   applyAreaLayerStyle();
   syncCities();
+}
+
+/*
+  Names over dots. Dots are drawn under the map's names; to keep both readable, while dots are on the map:
+    - place names get a heavier outline, and fade out from zoom 14, where single buildings and street names take over
+    - highway shields wait until zoom 9 (interstates) or 12, small places until 12, and shop and station icons are off
+*/
+let NAMES_ON = null; // whether the dot version of the names is in use
+const NAME_KEYS = ['text-opacity', 'icon-opacity', 'text-halo-width'];
+let NAME_ORIG = null;
+function syncNames() {
+  const dots = VIEW === 'race' || BLDG_ON || HD.on;
+  if (NAMES_ON === dots || !STREET.length) return;
+  NAMES_ON = dots;
+  const symbols = STREET.filter((id) => map.getLayer(id) && map.getLayer(id).type === 'symbol');
+  if (!NAME_ORIG)
+    NAME_ORIG = Object.fromEntries(symbols.map((id) => [id, NAME_KEYS.map((k) => map.getPaintProperty(id, k))]));
+  const from = (z) => ['step', ['zoom'], 0, z, 1];
+  for (const id of symbols) {
+    if (/^(poi|airport)/.test(id)) {
+      const on = baseOn() && !dots;
+      map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+      continue;
+    }
+    let [text, icon, halo] = NAME_ORIG[id];
+    if (dots) {
+      if (/^label_(other|village)/.test(id)) text = ['interpolate', ['linear'], ['zoom'], 11.9, 0, 12, 1, 14, 1, 14.7, 0];
+      else if (/^label_(town|city)/.test(id)) text = ['interpolate', ['linear'], ['zoom'], 14, 1, 14.7, 0];
+      if (/^label_/.test(id)) {
+        icon = text;
+        halo = 2;
+      }
+      if (/shield/.test(id)) text = icon = from(/interstate/.test(id) ? 9 : 12);
+    }
+    map.setPaintProperty(id, 'text-opacity', text);
+    map.setPaintProperty(id, 'icon-opacity', icon);
+    map.setPaintProperty(id, 'text-halo-width', halo);
+  }
 }
