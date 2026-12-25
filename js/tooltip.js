@@ -141,7 +141,7 @@ function onMouseMove(e) {
     tip.style.display = 'none';
     return;
   }
-  const building = VIEW === 'age' ? buildingTip(e.point) : null;
+  const building = buildingTip(e.point);
   if (building) {
     map.getCanvas().style.cursor = 'crosshair';
     tip.innerHTML = building;

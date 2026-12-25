@@ -146,6 +146,10 @@
         <details>
           <summary>What's new</summary>
           <p>
+            <strong>v18</strong>, Dec 24, 2026: in Prices, zoomed in on the Bay Area or Los Angeles County, every home now
+            shows its own estimated value: dots first, then real building outlines up close.
+          </p>
+          <p>
             <strong>v17</strong>, Nov 30, 2026: in the Age view, zoomed in close on California and Houston, buildings
             now show as their real outlines instead of dots (website only).
           </p>
@@ -242,6 +246,19 @@
             homes in the ZIP code (single-family homes and condos, the middle third of values, i.e. the 35th to 65th
             percentile, smoothed and seasonally adjusted). It is a model estimate of what homes are worth, not a sale
             price or a median. The change is against September 2025.
+          </p>
+          <p>
+            <strong>Single homes' values</strong> (Bay Area and Los Angeles County, zoomed in) are this map's own estimates
+            for November 2026, not Zestimates. In California a home's assessed value resets to its price when it sells and
+            then rises by at most 2% a year, so recent sale prices can be worked out from public assessor records. A model
+            learned from about 330,000 such sales since 2020 (size, bedrooms, age, lot, building outline, location,
+            neighborhood) and carried to today with Zillow's index. Each ZIP code's estimates were then adjusted to match
+            Zillow's published low, middle and high typical values. Tested on sales it had not seen, the typical miss was
+            about 8% for Los Angeles County houses, 6% for condos there, 7 to 12% in Bay Area counties with sale records.
+            Tested on 159 Zestimates kept out of the tuning, the typical difference was 10%. Santa Clara, San Mateo and
+            Marin counties publish no assessed values, and Alameda no home sizes, so estimates there are rougher. Sources:
+            assessors of Los Angeles, San Francisco, Alameda, Contra Costa, Santa Clara, San Mateo, Marin, Sonoma, Solano
+            and Napa counties; building outlines from the counties and USA Structures (FEMA, Oak Ridge National Laboratory).
           </p>
           <p>
             <strong>Monthly rent</strong> is the Zillow Observed Rent Index (ZORI) for September 2026 where Zillow

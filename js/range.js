@@ -24,7 +24,7 @@ const inRange = () => {
 
 // opacities of the area colors and borders (used by every area layer)
 const fillOpacity = () => {
-  if (VIEW === 'age' && BLDG_ON) return colorOpacity() * 0.15; // buildings drawn on top: the areas only hint
+  if (BLDG_ON) return colorOpacity() * 0.15; // buildings drawn on top: the areas only hint
   return rngOn() ? ['case', inRange(), colorOpacity(), colorOpacity() * 0.1] : colorOpacity();
 };
 const lineOpacity = () => (rngOn() ? ['case', inRange(), 1, 0.12] : 1);

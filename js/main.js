@@ -67,7 +67,7 @@ map.on('moveend', () => {
     showDots();
     setHeader();
   }
-  if (VIEW === 'age') showBuildings();
+  showBuildings(); // Age, and Prices > Home value
 });
 
 // ---- first load

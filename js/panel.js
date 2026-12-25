@@ -134,7 +134,7 @@ function drawHist() {
     ? FITTED
       ? "Colors fit what is in view (set under Advanced)."
       : "Too few areas in view to fit colors: national scale."
-    : "Colors use one national scale (fit them to the view under Advanced).";
+    : `Colors use one ${BLDG_ON && measure === "value" ? "scale for California home prices" : "national scale"} (fit them to the view under Advanced).`;
   const [num, what, note] = legendText(vis);
   $("bigNum").textContent = num;
   $("bigWhat").innerHTML = what;
@@ -165,7 +165,7 @@ function histogramSVG(vis) {
     const dim = (i + 1) / NC <= ka || i / NC > kb ? ' opacity="0.22"' : "";
     const h = max ? Math.max(c ? 2 : 0, (c / max) * H) : 0;
     const hs = max ? (striped[i] / max) * H : 0;
-    s += `<rect x="${i * bw + 1}" y="${H - h}" width="${bw - 2}" height="${h}" rx="1.5" fill="${rampFor(measure)[i]}"${dim}><title>${c.toLocaleString()} ${VIEW === "age" && BLDG_ON ? "buildings (sampled)" : DATASETS[DS].many}</title></rect>`;
+    s += `<rect x="${i * bw + 1}" y="${H - h}" width="${bw - 2}" height="${h}" rx="1.5" fill="${rampFor(measure)[i]}"${dim}><title>${c.toLocaleString()} ${BLDG_ON ? (VIEW === "age" ? "buildings (sampled)" : "homes (sampled)") : DATASETS[DS].many}</title></rect>`;
     if (hs > 0.5)
       s += `<rect x="${i * bw + 1}" y="${H - hs}" width="${bw - 2}" height="${hs}" fill="url(#hp)"/>`;
   });
@@ -194,6 +194,11 @@ function histogramSVG(vis) {
   s += `<rect x="0" y="${H + 2}" width="${W}" height="4" rx="2" fill="url(#lg)"/></svg>`;
   return s;
 }
+
+const homesNote = () =>
+  HAS_BUILDINGS && measure === "value"
+    ? " <b>Zoom in</b> on the Bay Area or Los Angeles County to see an estimate for every home."
+    : "";
 
 // [big number, what it is, note under the legend] for the current measure
 function legendText(vis) {
@@ -224,7 +229,7 @@ function legendText(vis) {
   }
   if (measure === "built") {
     const zoomIn =
-      HAS_BUILDINGS && BLDG_META
+      HAS_BUILDINGS && BKINDS.age.meta
         ? ` <b>Zoom in</b> on ${bldgMetroList()} to see every building's own year.`
         : "";
     return [
@@ -291,6 +296,16 @@ function legendText(vis) {
     ];
   }
 
+  // Prices zoomed in on single homes
+  if (measure === "value" && BLDG_ON) {
+    return [
+      med ? short$(med) : "—",
+      `median home in view, estimated value<br>this map's estimates, November 2026`,
+      scale +
+        ` Every house, condo and small (two to four unit) building in the nine Bay Area counties and Los Angeles County, <b>estimated by this map</b> from county property records and recent sales. <b>Not Zestimates</b>, though checked against them: half of a test sample came within 10% and about three quarters within 20%. Remodels and views aren't in the records, so single homes can be well off. Larger apartment buildings, shops and offices have no estimate. Estimates are rougher in Santa Clara, San Mateo, Marin and Alameda counties.`,
+    ];
+  }
+
   // Prices view, Census areas
   if (DS === "tract" || DS === "bg") {
     const note =
@@ -310,7 +325,8 @@ function legendText(vis) {
           ? zoomNote
           : DS === "bg"
             ? " Block groups (a few city blocks, about 1,500 people) have wide margins of error; hover to see them."
-            : ""),
+            : "") +
+        homesNote(),
     ];
   }
 
@@ -321,7 +337,7 @@ function legendText(vis) {
       med ? short$(med) : "—",
       `median ZIP in view, typical home value<br>${monthName(META.zhvi_month)}`,
       scale +
-        ` Bars count ZIP codes in view in each color. Grey ZIPs have no Zillow value (${(ALL.features.length - C.nv).toLocaleString()}, mostly rural or with few homes).`,
+        ` Bars count ZIP codes in view in each color. Grey ZIPs have no Zillow value (${(ALL.features.length - C.nv).toLocaleString()}, mostly rural or with few homes).` + homesNote(),
     ];
   }
   const census = $("tCensus").checked;
@@ -350,6 +366,7 @@ const VIEW_BUTTONS = [
 const pressed = (id) => $(id).getAttribute("aria-pressed") === "true";
 
 function setView(v) {
+  hideBuildings(); // showBuildings, at the end, brings them back in the views that have them
   VIEW = v;
   for (const [id, k] of VIEW_BUTTONS)
     $(id).setAttribute("aria-pressed", String(v === k));
@@ -395,11 +412,7 @@ function setView(v) {
   applyHatch();
   if (race) showDots();
   else hideDots();
-  if (v === "age") showBuildings();
-  else {
-    BLDG_ON = false;
-    styleFootprints(false);
-  }
+  showBuildings();
 }
 
 // Prices: home value or rent
@@ -407,8 +420,11 @@ function setMeasure(m) {
   $("mValue").setAttribute("aria-pressed", String(m === "value"));
   $("mRent").setAttribute("aria-pressed", String(m === "rent"));
   if (VIEW !== "price") return;
+  if (m !== "value") hideBuildings();
   measure = m;
+  K.clear();
   applyMeasure();
+  showBuildings();
 }
 
 // Crime: violent or property
