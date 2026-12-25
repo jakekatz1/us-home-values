@@ -11,7 +11,7 @@
 // Version stamp: data files keep their names between versions, so tag every
 // local data request with this build's stamp (forces a fresh download after an update).
 // ---------------------------------------------------------------------------
-const BUILD = '12250400';
+const BUILD = '12251500';
 {
   const originalFetch = window.fetch.bind(window);
   window.fetch = (url, options) => {

@@ -20,6 +20,7 @@ only places where the estimates passed a test on real sales.
 | Orlando | 7% |
 | Maryland (Baltimore and the Washington suburbs) | 7% |
 | San Diego | 8% |
+| Orange County | 8% |
 | Minneapolis–St. Paul | 8% |
 | Seattle (King County) | 8% |
 | Phoenix | 8% |
@@ -47,7 +48,8 @@ hidden completely. Los Angeles and the Bay Area used randomly hidden sales, an e
 year. Undoing those increases recovers the sale price, usually to a round number.
 
 **Where it's weak:** remodels and views often aren't in the records. Santa Clara, San Mateo and Marin counties publish no
-assessed values, and Alameda no home sizes. Around San Francisco's Alamo Square, 9 test homes had a typical miss of 46%. Texas
+assessed values, and Alameda no home sizes. Orange County's and New Jersey's home sizes are missing too; building outlines
+stand in for Orange County's houses. Around San Francisco's Alamo Square, 9 test homes had a typical miss of 46%. Texas
 doesn't make sale prices public, so homes there can't be tested this way.
 
 ## How it works

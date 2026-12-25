@@ -200,7 +200,7 @@ function histogramSVG(vis) {
 }
 
 const METRO_NAMES =
-  "the Bay Area, Los Angeles, San Diego, New York and New Jersey, Chicago, Washington and Baltimore, Boston, Miami, Tampa, Orlando, Jacksonville, Phoenix, Seattle, Minneapolis–St. Paul, Denver and Portland";
+  "the Bay Area, Los Angeles, Orange County, San Diego, New York and New Jersey, Chicago, Washington and Baltimore, Boston, Miami, Tampa, Orlando, Jacksonville, Phoenix, Seattle, Minneapolis–St. Paul, Denver and Portland";
 const ownHomes = () => {
   const c = BKINDS.value.meta && BKINDS.value.meta.count;
   return c ? (c.homes / 1e6).toFixed(1) + " million" : "Millions of";
