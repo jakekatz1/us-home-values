@@ -70,7 +70,7 @@ function drawShapes() {
   // first the homes inside an outline, then the rest, nearest first
   const near = [];
   for (const t of BLDG_DRAW) {
-    showDots(t);
+    revealDots(t);
     const [X0, Y0, X1, Y1] = inBox(t.box, mercX(W), mercY(N), mercX(E), mercY(S));
     const sx = (t.box[2] - t.box[0]) / 65535,
       sy = (t.box[3] - t.box[1]) / 65535;
@@ -142,7 +142,7 @@ function clearShapes() {
   SHAPES.on = false;
   SHAPES.sig = "";
   SHAPES.homes = [];
-  for (const t of BLDG_DRAW) showDots(t);
+  for (const t of BLDG_DRAW) revealDots(t);
   if (map.getSource("shapes")) map.getSource("shapes").setData(SHAPES.empty);
   map.triggerRepaint();
 }
@@ -153,7 +153,7 @@ function hideDot(t, i) {
   t.col[4 * i + 3] = 0;
   t.version++;
 }
-function showDots(t) {
+function revealDots(t) {
   if (!t.hidden.size) return;
   for (const [i, alpha] of t.hidden) t.col[4 * i + 3] = alpha;
   t.hidden.clear();
