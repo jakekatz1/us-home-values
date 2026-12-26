@@ -337,12 +337,14 @@ function legendText(vis) {
     return [
       med ? short$(med) : "—",
       close && own
-        ? "typical home in view<br>this map's estimates, Nov 2026"
+        ? BLDG_RENTALS
+          ? "typical apartment in view<br>rental buildings’ estimated price, split by apartment"
+          : "typical home in view<br>this map's estimates, Nov 2026"
         : "typical home in view<br>sampled, at Nov 2026 prices",
       scale +
         (close && own
-          ? ` Each dot or outline is a house, condo building or small (two to four unit) building, <b>estimated by this map</b> from county property records and recent sales. <b>Not Zestimates</b>. On sales the model had not seen, the typical miss was 5 to 11%, depending on the metro (hover or tap a home for its area's). Remodels and views often aren't in the records, so single homes can be well off. Larger rental buildings, shops and offices have no estimate. Rougher in Santa Clara, San Mateo, Marin and Alameda counties.` +
-            (MORE_SPOTS ? ` Philadelphia's are off by about 16%, New York's co-op buildings by 13%.` : "")
+          ? ` Each dot or outline is a house, condo building or small (two to four unit) building, <b>estimated by this map</b> from county property records and recent sales. <b>Not Zestimates</b>. On sales the model had not seen, the typical miss was 5 to 11%, depending on the metro (hover or tap a home for its area's). Remodels and views often aren't in the records, so single homes can be well off. Rental buildings with five or more apartments (San Francisco, Los Angeles and San Diego) show the building's likely price split by its apartments, off by 13 to 16%; they are left out of the number above. Shops and offices have no estimate. Rougher in Santa Clara, San Mateo, Marin and Alameda counties.` +
+            (MORE_SPOTS ? ` Philadelphia's are off by about 16%, New York's co-op buildings by 13%, and rental buildings there and in Boston by 18 to 29%.` : "")
           : close
             ? ` Each dot is a real building, but its color is <b>not an estimate for that building</b>: it is one value from its block group's own mix, with bigger buildings given the higher ones. Good for comparing neighborhoods, not single homes.`
             : ` Each dot stands for about <b>${homesPerDot()} homes</b> ${

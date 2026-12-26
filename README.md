@@ -2,8 +2,8 @@
 
 **[Open the live map](https://jakekatz1.github.io/us-home-values/)** (works on phones)
 
-An interactive map of what homes are worth across the United States, with a separate estimate for each of 20 million homes
-in and around 17 cities. It also maps rent; income, race, commuting, crime and
+An interactive map of what homes are worth across the United States, with a separate estimate for each of 21 million homes
+in and around 17 cities, plus 1.6 million rental apartments in California. It also maps rent; income, race, commuting, crime and
 building age are on its sister site, [us-neighborhoods](https://github.com/jakekatz1/us-neighborhoods).
 
 ![Home values around Los Angeles, from violet (lower) to crimson (higher)](docs/los-angeles.jpg)
@@ -35,6 +35,7 @@ only places where the estimates passed a test on real sales.
 | Jacksonville | 10% |
 | New York City | 10% |
 | Chicago (Cook County) | 11% |
+| Rental buildings, price per apartment: Los Angeles, San Diego, San Francisco | 13%, 14%, 16% |
 
 "Typical miss" means half the estimates were closer than this. Philadelphia missed by 16%, so it is off by default. A setting,
 "Estimate more spots, less accurately", adds it and fills in the rest of the country with dots that show each neighborhood's
@@ -45,7 +46,7 @@ sales would make the model look better than it is (in Maryland, official values 
 valuation date and 7–9% after). So only sales made after the valuation date count, and the most recent quarter of them was
 hidden completely. Los Angeles and the Bay Area used randomly hidden sales, an easier test by about one point.
 
-**A trick for California.** The state resets a home's assessed value to its price when it sells, then caps increases at 2% a
+**A trick for California** ([40-line example](model/example_sale_price.py))**.** The state resets a home's assessed value to its price when it sells, then caps increases at 2% a
 year. Undoing those increases recovers the sale price, usually to a round number.
 
 **Where it's weak:** remodels and views often aren't in the records. Santa Clara, San Mateo and Marin counties publish no
@@ -96,7 +97,7 @@ Then open http://localhost:8000/us-home-values/. The two sites share data files,
 | `js/config.js`, `js/state.js`, `js/data.js` | Settings, what's showing now, and loading data |
 | `v/`, `hb/`, `b/` | Map data. The `.wasm` files are gzipped data, not WebAssembly |
 
-The Python scripts that collect the data and train the model are not in this repository yet.
+The Python scripts that collect the data and train the model are in [`model/`](model).
 
 </details>
 

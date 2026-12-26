@@ -77,7 +77,7 @@ function drawShapes() {
     for (let i = 0; i < t.n; i++) {
       const qx = t.xy[2 * i],
         qy = t.xy[2 * i + 1];
-      if (qx < X0 || qx > X1 || qy < Y0 || qy > Y1) continue;
+      if (qx < X0 || qx > X1 || qy < Y0 || qy > Y1 || isOff(t, i)) continue;
       const x = (t.box[0] + qx * sx) * 360 - 180,
         y = (Math.atan(Math.sinh(Math.PI * (1 - 2 * (t.box[1] + qy * sy)))) * 180) / Math.PI;
       let inside = null,

@@ -53,6 +53,11 @@ on('tFit', 'change', (e) => {
 });
 on('tBorders', 'change', applyBorders);
 on('tMore', 'change', (e) => setMoreSpots(e.target.checked));
+on('tRent', 'change', (e) => {
+  SHOW_RENTALS = e.target.checked;
+  renderBuildings();
+  applyMeasure();
+});
 on('moreHint', 'click', () => setMoreSpots(true));
 
 // the city list for the search box

@@ -66,7 +66,8 @@ async function loadBldgTile(B, k) {
   if (B.tiles.has(k) || BLDGLOAD.has(id)) return;
   BLDGLOAD.add(id);
   const folder = k[1] === "/" ? k.slice(0, 2) : "",
-    packed = folder === "r/" || folder === "x/";
+    homes = folder === "r/" || folder === "x/",
+    packed = homes || B === BKINDS.value && !folder;
   try {
     const ab = await gunzipAB(B.dir + "/" + folder + B.meta.z + "_" + k.slice(folder.length) + ".wasm");
     const { west, south, east, north, n } = readHeader(ab);
@@ -83,12 +84,13 @@ async function loadBldgTile(B, k) {
       h = box[3] - box[1],
       dy = (north - south) / 65535;
     const xy = new Uint16Array(2 * n),
-      radius = new Uint8Array(n); // in tenths of a metre
+      radius = new Uint8Array(n); // in quarter-metres
     for (let i = 0; i < n; i++) {
       xy[2 * i] = qx[i];
       xy[2 * i + 1] = ((mercY(south + qy[i] * dy) - box[1]) / h) * 65535;
       const r = (size[i] & 127) / 2;
-      radius[i] = 10 * (r > 0 ? Math.min(22, Math.max(3, r)) : 7); // big buildings capped so they don't cover the block; unknown size: a house
+      // big buildings are capped so they don't cover the block, unless many homes are in them; unknown size: a house
+      radius[i] = 4 * (r > 0 ? Math.min(info && info[i] > 3 ? 63 : 22, Math.max(3, r)) : 7);
     }
     const metres = 40075017 * Math.cos((((south + north) / 2) * Math.PI) / 180); // one map unit, on the ground here
     B.tiles.set(k, {
@@ -98,7 +100,8 @@ async function loadBldgTile(B, k) {
       xy,
       val,
       radius,
-      uncertain: size.map((s) => s >> 7),
+      uncertain: size.map((s) => (homes ? 0 : s >> 7)),
+      rental: homes ? size.map((s) => s >> 7) : null, // an apartment building: the value is per apartment
       col: new Uint8Array(4 * n),
       colSig: "",
       buf: null,
@@ -108,7 +111,8 @@ async function loadBldgTile(B, k) {
         return (this.hidden.get(i) ?? this.col[4 * i + 3]) > 22; // inside the highlighted range
       },
       info,
-      miss: packed ? B.meta.miss[k] : 0, // the typical miss here, in percent
+      miss: homes ? B.meta.miss[k] : 0, // the typical miss here, in percent
+      missRent: homes ? B.meta.rent[k] : 0, // and for apartment buildings
       mix: folder === "m/",
     });
   } catch (e) {
@@ -140,7 +144,7 @@ function rampColor(B, k) {
 // (re)color a tile for the current color scale and highlight range
 function colorTile(B, t) {
   const [ka, kb] = rngOn() ? rngK() : [-2, 2];
-  const sig = BR[B.m].join(",") + "|" + ka + "," + kb;
+  const sig = BR[B.m].join(",") + "|" + ka + "," + kb + "|" + SHOW_RENTALS;
   if (t.colSig === sig) return;
   const cache = new Map();
   for (let i = 0; i < t.n; i++) {
@@ -155,7 +159,7 @@ function colorTile(B, t) {
     t.col[4 * i] = c[0];
     t.col[4 * i + 1] = c[1];
     t.col[4 * i + 2] = c[2];
-    t.col[4 * i + 3] = c[3] === 255 && t.uncertain[i] && B === BKINDS.age ? 200 : c[3];
+    t.col[4 * i + 3] = isOff(t, i) ? 0 : c[3] === 255 && t.uncertain[i] && B === BKINDS.age ? 200 : c[3];
   }
   t.colSig = sig;
   t.hidden.clear();
@@ -251,6 +255,9 @@ function belowNames() {
 
 // the building dots: a small WebGL layer of the map's own (see homes.js), here with a size and color per dot
 let BLDG_DRAW = []; // the tiles being drawn
+let SHOW_RENTALS = true; // the "Rental buildings" setting
+const isOff = (t, i) => !SHOW_RENTALS && !!t.rental && t.rental[i] === 1; // a rental that isn't shown
+let BLDG_RENTALS = false; // the numbers in the menu describe rental buildings
 const DOT_MOST = 7; // the largest dot, in pixels from its center, so dots don't pile up into blobs up close
 const buildingDotLayer = {
   id: "building-dots",
@@ -263,7 +270,7 @@ const buildingDotLayer = {
       in vec2 xy; in vec4 col; in float radius; out vec4 c; out float size;
       void main() {
         c = col;
-        size = 2.0 * clamp(radius * 0.1 * perMetre, least, most);
+        size = 2.0 * clamp(radius * 0.25 * perMetre, least, max(most, most * radius * 0.25 / 22.0)); // towers may grow larger
         gl_Position = m * vec4(xy, 0.0, 1.0);
         gl_PointSize = size + 1.0;
       }`,
@@ -402,16 +409,23 @@ function bldgInView() {
     .filter(Boolean);
   const total = tiles.reduce((a, t) => a + t.n, 0),
     step = Math.max(1, Math.floor(total / (PHONE ? 30000 : 150000))),
-    out = [];
+    out = [],
+    rentals = [];
   for (const t of tiles) {
     const [X0, Y0, X1, Y1] = inBox(t.box, w, n, e, s);
     for (let i = 0; i < t.n; i += step) {
       const x = t.xy[2 * i],
         y = t.xy[2 * i + 1];
-      if (x >= X0 && x <= X1 && y >= Y0 && y <= Y1) out.push({ [B.prop]: B.read(t.val[i]) });
+      if (x < X0 || x > X1 || y < Y0 || y > Y1 || isOff(t, i)) continue;
+      const p = { [B.prop]: B.read(t.val[i]) },
+        k = t.info ? t.info[i] : 0,
+        list = t.rental && t.rental[i] ? rentals : out;
+      for (let c = k > 3 && k < 255 ? k - 2 : 1; c > 0; c--) list.push(p); // a building counts once per home
     }
   }
-  return out;
+  // rentals are priced per apartment, so they only count where there is hardly anything else
+  BLDG_RENTALS = out.length < 15 && rentals.length > out.length;
+  return BLDG_RENTALS ? rentals : out;
 }
 
 // the covered metros, for the legend note
@@ -445,8 +459,9 @@ function buildingTip(point) {
       sy = (y1 - y0) / 65535;
     if (X < x0 || X > x1 || Y < y0 || Y > y1) continue;
     for (let j = 0; j < u.n; j++) {
+      if (isOff(u, j)) continue;
       const d = Math.hypot(x0 + u.xy[2 * j] * sx - X, y0 + u.xy[2 * j + 1] * sy - Y);
-      if (d < best && d < Math.max(4 * unit, Math.min(DOT_MOST * unit, (u.radius[j] * 0.1) / u.metres))) [best, t, i] = [d, u, j];
+      if (d < best && d < Math.max(4 * unit, Math.min(DOT_MOST * Math.max(1, u.radius[j] / 88) * unit, (u.radius[j] * 0.25) / u.metres))) [best, t, i] = [d, u, j];
     }
   }
   return t && dotTip(t, i);
@@ -459,16 +474,18 @@ function dotTip(t, i) {
 // a dot's record. info: 0 house, 1 condo or townhouse, 2 two to four units, 4 and up a building with (info - 2) homes,
 // 255 a co-op building
 function dotRecord(t, i) {
-  const k = t.info ? t.info[i] : 0;
+  const k = t.info ? t.info[i] : 0,
+    rental = !!(t.rental && t.rental[i]);
   return {
     v: BKINDS.value.read(t.val[i]),
     rough: !!t.uncertain[i],
     kind: k < 3 ? k : 1,
     homes: k > 3 && k < 255 ? k - 2 : 1,
     coop: k === 255,
+    rental,
     beds: 0,
     sqft: 0,
-    miss: t.miss,
+    miss: rental ? t.missRent : t.miss,
   };
 }
 
@@ -480,6 +497,7 @@ function unpackHome(id) {
     rough: !!((low >> 22) & 1),
     kind: (low >> 20) & 3,
     homes: (low >> 13) & 127,
+    capped: ((low >> 13) & 127) === 127,
     beds: (low >> 10) & 7,
     sqft: (low & 1023) * 20,
   };
@@ -487,18 +505,20 @@ function unpackHome(id) {
 
 function homeTipHtml(h) {
   const many = h.homes > 1 || h.coop,
-    count = h.homes >= 127 ? "127 or more" : h.homes;
-  const title = h.coop ? "Co-op building" : many ? `Building with ${count} homes` : h.kind === 2 ? "Two- to four-unit building" : h.kind === 1 ? "Condo or townhouse" : "Home";
+    count = h.homes >= 252 || h.capped ? h.homes + " or more" : h.homes;
+  const title = h.rental ? `Rental building with ${count} apartments` : h.coop ? "Co-op building" : many ? `Building with ${count} homes` : h.kind === 2 ? "Two- to four-unit building" : h.kind === 1 ? "Condo or townhouse" : "Home";
   const facts = [
     h.beds && !many ? (h.beds === 7 ? "7+ bedrooms" : h.beds + (h.beds === 1 ? " bedroom" : " bedrooms")) : "",
     h.sqft && !many ? (h.sqft >= 20460 ? "20,460+" : "about " + h.sqft.toLocaleString()) + " sq ft" : "",
   ].filter(Boolean);
   return (
     tipTitle(title) +
-    tipRow(many ? "Typical home here" : "Estimated value", "~" + short$(h.v)) +
+    tipRow(h.rental ? "Value per apartment" : many ? "Typical home here" : "Estimated value", "~" + short$(h.v)) +
     (facts.length ? tipNote(facts.join(" · ")) : "") +
     tipNote(
-      "This map’s own estimate, not a Zestimate or an appraisal" +
+      (h.rental
+        ? "What the building would sell for, split by its apartments. A landlord’s price, usually well below a condo’s"
+        : "This map’s own estimate, not a Zestimate or an appraisal") +
         (h.miss ? `. Typically off by about ${h.miss}% in this area` : "") +
         (h.rough ? ". Rougher here: the county doesn’t publish home sizes or sale-based values" : ""),
     )

@@ -25,7 +25,7 @@
       href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700&family=Instrument+Sans:wght@400;500;600&display=swap"
     />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
-    <link rel="stylesheet" href="css/style.css?v=12260015" />
+    <link rel="stylesheet" href="css/style.css?v=12260130" />
     <style>
       /* phones: the buttons that hide the menu and bring it back (see the start of the body) */
       #menuHide,
@@ -201,6 +201,7 @@
               <input type="checkbox" id="tMore" autocomplete="off" /> Estimate more spots, less accurately
               <small>Adds the rest of the country</small>
             </label>
+            <label class="tog"><input type="checkbox" id="tRent" autocomplete="off" checked /> Rental buildings (price per apartment)</label>
             <label class="tog"><input type="checkbox" id="tBase" checked /> Street map</label>
             <div class="opac" id="opacRow">
               <label for="opac">Color strength</label>
@@ -225,7 +226,13 @@
         </details>
         <details>
           <summary>What's new</summary>
-          <p>Page version 12260015</p>
+          <p>Page version 12260130</p>
+          <p>
+            <strong>v25</strong>, Dec 26, 2026: apartment buildings. 89,000 rental buildings with 1.6 million apartments in San
+            Francisco, Los Angeles and San Diego now show, priced per apartment. Also added: about 320,000 California homes that
+            had been missing because their building wasn't in the outlines, mostly condos and newer homes. Buildings with many
+            homes get larger dots.
+          </p>
           <p>
             <strong>v24</strong>, Dec 26, 2026: the map now lives on two sites, to leave room for more data: Prices on one, and
             Income, Race, Commute, Crime and Age on the other. Tapping a tab moves between them and keeps your place.
@@ -378,7 +385,17 @@
             out, because the county files them together with shops and larger buildings.
           </p>
           <p>
-            <strong>Not included by default</strong>: Philadelphia (typical miss 16%), New York's co-op buildings (13%), and
+            <strong>Rental buildings</strong> with five or more apartments (San Francisco, Los Angeles and San Diego counties)
+            show what the whole building would likely sell for, split by its apartments. That is a landlord's price and is
+            usually well below what a condo of the same size costs. A separate model learned it from about 10,000 building
+            sales since 2012. On the latest sales, hidden from it, the typical miss was 13% in Los Angeles, 14% in San Diego and
+            16% in San Francisco, where only 100 recent sales could be tested and one in ten was set aside as probably not a
+            market sale. Nonprofit and other income-restricted buildings are priced as if they were on the open market. New York
+            (29%) and Boston (18%) are too rough to show by default. You can turn rentals off in Map settings.
+          </p>
+          <p>
+            <strong>Not included by default</strong>: Philadelphia (typical miss 16%), New York's co-op buildings (13%) and rental
+            buildings, Boston's rental buildings, and
             everything below. Texas counties, Atlanta's and many others don't publish sale prices or home details, so
             single homes there can't be estimated and tested the same way.
           </p>
@@ -487,24 +504,24 @@
     <script src="https://cdn.jsdelivr.net/npm/deck.gl@9.2.11/dist.min.js"></script>
 
     <!-- This page's code, in load order. Each file only defines things; main.js (last) wires them up and starts the map. -->
-    <script src="js/site.js?v=12260015"></script>
-    <script src="js/config.js?v=12260015"></script>
-    <script src="js/state.js?v=12260015"></script>
-    <script src="js/data.js?v=12260015"></script>
-    <script src="js/tiles.js?v=12260015"></script>
-    <script src="js/display.js?v=12260015"></script>
-    <script src="js/basemap-street.js?v=12260015"></script>
-    <script src="js/map.js?v=12260015"></script>
-    <script src="js/colors.js?v=12260015"></script>
-    <script src="js/range.js?v=12260015"></script>
-    <script src="js/panel.js?v=12260015"></script>
-    <script src="js/race.js?v=12260015"></script>
-    <script src="js/homes.js?v=12260015"></script>
-    <script src="js/buildings.js?v=12260015"></script>
-    <script src="js/shapes.js?v=12260015"></script>
-    <script src="js/tooltip.js?v=12260015"></script>
-    <script src="js/labels.js?v=12260015"></script>
-    <script src="js/search.js?v=12260015"></script>
-    <script src="js/main.js?v=12260015"></script>
+    <script src="js/site.js?v=12260130"></script>
+    <script src="js/config.js?v=12260130"></script>
+    <script src="js/state.js?v=12260130"></script>
+    <script src="js/data.js?v=12260130"></script>
+    <script src="js/tiles.js?v=12260130"></script>
+    <script src="js/display.js?v=12260130"></script>
+    <script src="js/basemap-street.js?v=12260130"></script>
+    <script src="js/map.js?v=12260130"></script>
+    <script src="js/colors.js?v=12260130"></script>
+    <script src="js/range.js?v=12260130"></script>
+    <script src="js/panel.js?v=12260130"></script>
+    <script src="js/race.js?v=12260130"></script>
+    <script src="js/homes.js?v=12260130"></script>
+    <script src="js/buildings.js?v=12260130"></script>
+    <script src="js/shapes.js?v=12260130"></script>
+    <script src="js/tooltip.js?v=12260130"></script>
+    <script src="js/labels.js?v=12260130"></script>
+    <script src="js/search.js?v=12260130"></script>
+    <script src="js/main.js?v=12260130"></script>
   </body>
 </html>
