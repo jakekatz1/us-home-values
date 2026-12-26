@@ -10,7 +10,8 @@ These are the working scripts behind the estimates, as they were run. **Start wi
 | Recover sale prices from assessed values | `sales.py` |
 | Train and test: Bay Area and LA | `train.py`, `calib.py`, `cmp.py`, `tune.py`, `final.py` |
 | Train and test: other metros | `model2.py`; `STRICT=1 python3 model2.py METRO` runs the test that hides the latest sales |
-| Rental buildings, New York co-ops | `apt.py`, `coop.py` |
+| Rental buildings: landlord's price, then value as condos | `apt.py`, `aptc.py` |
+| New York co-ops | `coop.py` |
 | Dots for places without estimates | `natdots.py` |
 | Write the map's files | `tile.cpp`, `dots2.py`, `pack.py`, `pack2.py` |
 

@@ -487,6 +487,15 @@ h1 {
   color: var(--muted);
   text-align: right;
 }
+.speed {
+  grid-template-columns: auto 1fr auto;
+}
+.speed small {
+  grid-column: 1 / -1;
+  margin-top: -6px;
+  font: 400 11px var(--f-body);
+  color: var(--muted);
+}
 .opac input[type='range'] {
   accent-color: var(--apricot);
   width: 100%;

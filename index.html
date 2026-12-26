@@ -25,7 +25,7 @@
       href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700&family=Instrument+Sans:wght@400;500;600&display=swap"
     />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
-    <link rel="stylesheet" href="css/style.css?v=12260130" />
+    <link rel="stylesheet" href="css/style.css?v=12260215" />
     <style>
       /* phones: the buttons that hide the menu and bring it back (see the start of the body) */
       #menuHide,
@@ -176,9 +176,9 @@
           <input
             id="q"
             list="cityList"
-            placeholder="Go to a city or ZIP code"
+            placeholder="Address, city or ZIP code"
             autocomplete="off"
-            aria-label="City or ZIP code"
+            aria-label="Address, city or ZIP code"
           />
           <button>Go</button>
         </form>
@@ -201,7 +201,13 @@
               <input type="checkbox" id="tMore" autocomplete="off" /> Estimate more spots, less accurately
               <small>Adds the rest of the country</small>
             </label>
-            <label class="tog"><input type="checkbox" id="tRent" autocomplete="off" checked /> Rental buildings (price per apartment)</label>
+            <label class="tog"><input type="checkbox" id="tRent" autocomplete="off" checked /> Rental buildings</label>
+            <div class="opac speed">
+              <label for="detail">Faster</label>
+              <input type="range" id="detail" min="1" max="5" step="1" value="3" aria-describedby="detailNote" autocomplete="off" />
+              <span>More detailed</span>
+              <small id="detailNote"></small>
+            </div>
             <label class="tog"><input type="checkbox" id="tBase" checked /> Street map</label>
             <div class="opac" id="opacRow">
               <label for="opac">Color strength</label>
@@ -215,6 +221,7 @@
                 <button type="button" id="mDark" aria-pressed="false">Dark</button>
               </div>
             </div>
+            <label class="tog"><input type="checkbox" id="tAreaTips" autocomplete="off" /> Info box when you point at or tap an area</label>
             <label class="tog"><input type="checkbox" id="tCity" checked /> Place names</label>
             <label class="tog"><input type="checkbox" id="tState" checked /> State lines</label>
             <label class="tog"><input type="checkbox" id="tBorders" /> Borders around areas</label>
@@ -226,7 +233,13 @@
         </details>
         <details>
           <summary>What's new</summary>
-          <p>Page version 12260130</p>
+          <p>Page version 12260215</p>
+          <p>
+            <strong>v26</strong>, Dec 26, 2026: search for an address and get a pin with that home's estimate. Rental buildings
+            are now colored by what an apartment would sell for as a condo, instead of a landlord's price, which made nearly all
+            of them purple. New in Map settings: a slider between a faster map and a more detailed one, and an info box for
+            whole areas, now off unless you turn it on.
+          </p>
           <p>
             <strong>v25</strong>, Dec 26, 2026: apartment buildings. 89,000 rental buildings with 1.6 million apartments in San
             Francisco, Los Angeles and San Diego now show, priced per apartment. Also added: about 320,000 California homes that
@@ -385,19 +398,26 @@
             out, because the county files them together with shops and larger buildings.
           </p>
           <p>
-            <strong>Rental buildings</strong> with five or more apartments (San Francisco, Los Angeles and San Diego counties)
-            show what the whole building would likely sell for, split by its apartments. That is a landlord's price and is
-            usually well below what a condo of the same size costs. A separate model learned it from about 10,000 building
-            sales since 2012. On the latest sales, hidden from it, the typical miss was 13% in Los Angeles, 14% in San Diego and
-            16% in San Francisco, where only 100 recent sales could be tested and one in ten was set aside as probably not a
-            market sale. Nonprofit and other income-restricted buildings are priced as if they were on the open market. New York
-            (29%) and Boston (18%) are too rough to show by default. You can turn rentals off in Map settings.
+            <strong>Rental buildings</strong> with five or more apartments (San Francisco, Los Angeles and San Diego counties, and
+            around Boston) are colored by what a typical apartment in the building would likely sell for as a condo, so they compare with the
+            homes around them. A model learned this from condos that sold, using their size, age, building and neighborhood. On
+            condos in buildings it had never seen, the typical miss was 8% in Los Angeles and San Diego and 10% in San
+            Francisco and Boston. Rental apartments aren't sold one by one, so for them it can't be checked directly: many are older inside
+            than condos, and halls are assumed to take 5 to 15% of a building's space, so expect larger misses. The info box also
+            gives a landlord's price: what the whole building would likely sell for, split by its apartments. It is far lower,
+            because rents (often held down by rent control) set it. On about 1,750 recent building sales hidden from that model,
+            the typical miss was 13% in Los Angeles, 14% in San Diego, 16% in San Francisco and 18% in Boston. Income-restricted buildings are
+            valued as if they were on the open market. You can turn rentals off in Map settings.
           </p>
           <p>
-            <strong>Not included by default</strong>: Philadelphia (typical miss 16%), New York's co-op buildings (13%) and rental
-            buildings, Boston's rental buildings, and
-            everything below. Texas counties, Atlanta's and many others don't publish sale prices or home details, so
+            <strong>Not included by default</strong>: Philadelphia (typical miss 16%), New York's co-op buildings (13%), New York's rental
+            buildings (13% on condos in unseen buildings, 20% in those built before 1960), and everything below. Texas counties, Atlanta's and many others don't publish sale prices or home details, so
             single homes there can't be estimated and tested the same way.
+          </p>
+          <p>
+            <strong>Address search</strong> sends what you typed, only when you press Go, to Photon (OpenStreetMap data, run by
+            Komoot), with the map's rough position so nearby matches come first, and then to the Census Bureau's geocoder if
+            Photon doesn't know the address. ZIP codes and listed cities are found without asking anyone.
           </p>
           <p>
             <strong>"Estimate more spots"</strong> adds dots that illustrate each neighborhood's mix and are not estimates for
@@ -504,24 +524,25 @@
     <script src="https://cdn.jsdelivr.net/npm/deck.gl@9.2.11/dist.min.js"></script>
 
     <!-- This page's code, in load order. Each file only defines things; main.js (last) wires them up and starts the map. -->
-    <script src="js/site.js?v=12260130"></script>
-    <script src="js/config.js?v=12260130"></script>
-    <script src="js/state.js?v=12260130"></script>
-    <script src="js/data.js?v=12260130"></script>
-    <script src="js/tiles.js?v=12260130"></script>
-    <script src="js/display.js?v=12260130"></script>
-    <script src="js/basemap-street.js?v=12260130"></script>
-    <script src="js/map.js?v=12260130"></script>
-    <script src="js/colors.js?v=12260130"></script>
-    <script src="js/range.js?v=12260130"></script>
-    <script src="js/panel.js?v=12260130"></script>
-    <script src="js/race.js?v=12260130"></script>
-    <script src="js/homes.js?v=12260130"></script>
-    <script src="js/buildings.js?v=12260130"></script>
-    <script src="js/shapes.js?v=12260130"></script>
-    <script src="js/tooltip.js?v=12260130"></script>
-    <script src="js/labels.js?v=12260130"></script>
-    <script src="js/search.js?v=12260130"></script>
-    <script src="js/main.js?v=12260130"></script>
+    <script src="js/site.js?v=12260215"></script>
+    <script src="js/config.js?v=12260215"></script>
+    <script src="js/detail.js?v=12260215"></script>
+    <script src="js/state.js?v=12260215"></script>
+    <script src="js/data.js?v=12260215"></script>
+    <script src="js/tiles.js?v=12260215"></script>
+    <script src="js/display.js?v=12260215"></script>
+    <script src="js/basemap-street.js?v=12260215"></script>
+    <script src="js/map.js?v=12260215"></script>
+    <script src="js/colors.js?v=12260215"></script>
+    <script src="js/range.js?v=12260215"></script>
+    <script src="js/panel.js?v=12260215"></script>
+    <script src="js/race.js?v=12260215"></script>
+    <script src="js/homes.js?v=12260215"></script>
+    <script src="js/buildings.js?v=12260215"></script>
+    <script src="js/shapes.js?v=12260215"></script>
+    <script src="js/tooltip.js?v=12260215"></script>
+    <script src="js/labels.js?v=12260215"></script>
+    <script src="js/search.js?v=12260215"></script>
+    <script src="js/main.js?v=12260215"></script>
   </body>
 </html>

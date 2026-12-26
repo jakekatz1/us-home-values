@@ -34,6 +34,8 @@ on('opac', 'input', (e) => {
   applyBase();
   if (VIEW === 'race') renderDots();
 });
+on('detail', 'input', (e) => setDetail(+e.target.value));
+syncDetail();
 on('mLight', 'click', () => setMode(false));
 on('mDark', 'click', () => setMode(true));
 document.getElementById('mLight').setAttribute('aria-pressed', String(!DARK));
@@ -52,6 +54,8 @@ on('tFit', 'change', (e) => {
   applyMeasure();
 });
 on('tBorders', 'change', applyBorders);
+on('tAreaTips', 'change', (e) => setAreaTips(e.target.checked));
+document.getElementById('tAreaTips').checked = AREA_TIPS;
 on('tMore', 'change', (e) => setMoreSpots(e.target.checked));
 on('tRent', 'change', (e) => {
   SHOW_RENTALS = e.target.checked;

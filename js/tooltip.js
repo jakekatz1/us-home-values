@@ -5,6 +5,20 @@
 const tip = document.getElementById('tip');
 let hoverZ = 0; // number of the outlined area (0: none)
 
+// the box for whole areas (tracts, block groups, ZIP codes, police areas) is off unless picked in Map settings and
+// remembered in this browser; single homes and buildings always show theirs
+let AREA_TIPS = false;
+try {
+  AREA_TIPS = localStorage.getItem('usmap-areatips') === 'on';
+} catch (e) {}
+function setAreaTips(on) {
+  AREA_TIPS = on;
+  try {
+    localStorage.setItem('usmap-areatips', on ? 'on' : 'off');
+  } catch (e) {}
+  if (!on) tip.style.display = 'none';
+}
+
 // Census figures are capped ("top-coded") at both ends
 const valueText = (p) => (p.v >= 2000001 ? '$2,000,000+' : p.v <= 9999 ? '$9,999 or less' : fmt$(p.v));
 const rentText = (p) => (p.r >= 3501 ? '$3,500+' : p.r <= 99 ? '$99 or less' : fmt$(p.r));
@@ -144,9 +158,7 @@ function onMouseMove(e) {
   const building = buildingTip(e.point);
   if (building) {
     map.getCanvas().style.cursor = 'crosshair';
-    tip.innerHTML = building;
-    tip.style.display = 'block';
-    placeTip(e.point);
+    showTip(building, e.point);
     return;
   }
   const layers = LAYERS.map((s) => s + '-fill').filter((l) => map.getLayer(l));
@@ -160,17 +172,20 @@ function onMouseMove(e) {
     outline(z, true);
   }
 
-  const p = f && BYZ.get(f.id);
+  const p = AREA_TIPS && f && BYZ.get(f.id);
   if (!p) {
     tip.style.display = 'none';
     map.getCanvas().style.cursor = '';
     return;
   }
   map.getCanvas().style.cursor = 'crosshair';
-  tip.innerHTML = tipHtml(p);
-  tip.style.display = 'block';
+  showTip(tipHtml(p), e.point);
+}
 
-  placeTip(e.point);
+function showTip(html, point) {
+  tip.innerHTML = html;
+  tip.style.display = 'block';
+  placeTip(point);
 }
 
 // keep the box on screen
@@ -180,8 +195,9 @@ function placeTip(point) {
     y = point.y + 14;
   if (x + r.width > innerWidth - 8) x = point.x - r.width - 14;
   if (y + r.height > innerHeight - 8) y = point.y - r.height - 14;
-  tip.style.left = x + 'px';
-  tip.style.top = y + 'px';
+  // on a phone neither side may have room: stay on screen, above or below the finger
+  tip.style.left = Math.max(8, Math.min(x, innerWidth - r.width - 8)) + 'px';
+  tip.style.top = Math.max(8, y) + 'px';
 }
 
 // touch screens: a tap shows the box; moving the map puts it away

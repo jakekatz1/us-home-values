@@ -3,7 +3,8 @@ don't (Philadelphia, New York co-op buildings), shown only with "Estimate more s
 hb/s*: samples of real estimates (always shown); hb/e*: neighborhood stand-ins (only with the setting); hb/m: buildings with
 neighborhood values, kept only where there are no real estimates.
 Tile: header, then dx (uint16, sorted, difference from the dot before), y (uint16), value (uint16, 1% steps of 7000 ln(v/1e4)),
-radius (uint8, half metres), info (uint8: 0 house, 1 condo or townhouse, 2 two to four units, 3 + n: building with n+1... homes, 255 co-op building)."""
+radius (uint8, half metres), info (uint8: 0 house, 1 condo or townhouse, 2 two to four units, 3 + n: building with n+1... homes, 255 co-op building),
+then for each rental building (top bit of radius, in r/ and x/) its landlord price per apartment (uint16, as value)."""
 import numpy as np,pandas as pd,gzip,struct,json,os,shutil,glob,math,sys
 R=os.environ.get("MAP_DIR",".."); GOOD="oc dc ffx md king sd pdx msp den mar nyc ma nj jax orl tpa mia ck".split(); SOFT=["phl"]
 def load(n):
@@ -15,10 +16,10 @@ def dots(H):
     info=np.where(n>1,np.minimum(2+n,254),q.typ.map({"h":0,"c":1,"m":2,"p":255}).values.astype(int)); return pd.DataFrame(dict(lon=q.lon.values,lat=q.lat.values,v=q.v.values,r=np.round(rad*2).clip(1,127).astype("u1"),info=info.astype("u1")))
 def tiles(D,d):
     shutil.rmtree(f"{R}/hb/{d}",ignore_errors=True); os.makedirs(f"{R}/hb/{d}"); n=1024; x=(D.lon.values+180)/360*n; y=(1-np.arcsinh(np.tan(np.radians(D.lat.values)))/np.pi)/2*n; tx=x.astype(int); ty=y.astype(int); k=tx*10000+ty; o=np.lexsort((x,k)); u,s=np.unique(k[o],return_index=True); out={}; tot=0; la=lambda t:math.degrees(math.atan(math.sinh(math.pi*(1-2*t/n))))
-    code=np.clip(np.round(np.log(D.v.values/1e4)*100)*70,0,65535).astype("<u2"); lat=D.lat.values; r=D.r.values; inf=D["info"].values
+    code=np.clip(np.round(np.log(D.v.values/1e4)*100)*70,0,65535).astype("<u2"); code2=np.clip(np.round(np.log(np.maximum(D.v2.fillna(1e4).values,1e4)/1e4)*100)*70,0,65535).astype("<u2") if "v2" in D else None; lat=D.lat.values; r=D.r.values; inf=D["info"].values
     for K,a,b in zip(u,s,[*s[1:],len(o)]):
         i=o[a:b]; X,Y=int(K//10000),int(K%10000); w,E=X/n*360-180,(X+1)/n*360-180; N,S=la(Y),la(Y+1); qx=np.clip(np.round((x[i]-X)*65535),0,65535).astype(np.int64); dx=np.diff(qx,prepend=0).astype("<u2"); qy=np.clip(np.round((lat[i]-S)/(N-S)*65535),0,65535).astype("<u2")
-        raw=struct.pack("<4dI",w,S,E,N,len(i))+dx.tobytes()+qy.tobytes()+code[i].tobytes()+r[i].tobytes()+inf[i].tobytes(); z=gzip.compress(raw,9,mtime=0); open(f"{R}/hb/{d}/10_{X}_{Y}.wasm","wb").write(z); out[f"{X}_{Y}"]=len(i); tot+=len(z)
+        raw=struct.pack("<4dI",w,S,E,N,len(i))+dx.tobytes()+qy.tobytes()+code[i].tobytes()+r[i].tobytes()+inf[i].tobytes()+(code2[i][r[i]>127].tobytes() if code2 is not None else b""); z=gzip.compress(raw,9,mtime=0); open(f"{R}/hb/{d}/10_{X}_{Y}.wasm","wb").write(z); out[f"{X}_{Y}"]=len(i); tot+=len(z)
     print(d,len(out),"tiles",len(D),"dots",round(tot/1e6,1),"MB; most",max(out.values()),flush=True); return out
 def write(path,lon,lat,v,z,wh):
     code=np.clip(np.round(np.log(np.clip(v,1e4,2e7)/1e4)/np.log(2000)*255),0,255).astype("u1"); n=2**z; tx=np.floor((lon+180)/360*n).astype(int); ty=np.floor((1-np.arcsinh(np.tan(np.radians(lat)))/np.pi)/2*n).astype(int); K=tx*1000+ty; o=np.lexsort((lon,K)); u,s=np.unique(K[o],return_index=True); out={}; tot=0

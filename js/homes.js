@@ -35,7 +35,7 @@ const homeValue = (code) => 1e4 * Math.exp((code / 255) * Math.log(2000));
 function hdLevel() {
   if (!homesPicked()) return null;
   const z = map.getZoom();
-  return z < 5.5 ? 0 : z < 8 ? 1 : z < 13 ? 2 : null;
+  return z < 5.5 + later() ? 0 : z < 8 + later() ? 1 : z < 13 ? 2 : null;
 }
 const homesPerDot = () => [250, 50, 10][hdLevel()];
 
@@ -211,7 +211,7 @@ const homeDotLayer = {
       gl.bindVertexArray(f.buf.vao);
       gl.uniformMatrix4fv(this.u.m, false, boxMatrix(matrix, f.box));
       gl.uniform1f(this.u.width, homeDotSize(f.level, z) * map.getPixelRatio());
-      gl.drawArrays(gl.POINTS, 0, z >= BLDG_MINZ ? f.outside : f.n);
+      gl.drawArrays(gl.POINTS, 0, z >= buildingsFrom() ? f.outside : f.n);
     }
     gl.bindVertexArray(null);
   },
@@ -228,7 +228,7 @@ const zoomedOutFiles = () => (MORE_SPOTS ? ['s0', 'e0'] : ['s0']).filter((k) => 
 function drawHomeDots() {
   const L = hdLevel();
   let keys = L === null ? [] : hdKeys().filter((k) => HD.files.has(k));
-  if (!keys.length && L > 0 && map.getZoom() < BLDG_MINZ && hdKeys().length) keys = zoomedOutFiles(); // while files load
+  if (!keys.length && L > 0 && map.getZoom() < buildingsFrom() && hdKeys().length) keys = zoomedOutFiles(); // while files load
   HD.draw = keys.map((k) => Object.assign(HD.files.get(k), { level: +k[1] }));
   if (!keys.length) {
     if (map.getLayer('home-dots')) map.triggerRepaint();
@@ -275,7 +275,7 @@ function homeDotsInView() {
     e = mercX(b.getEast()),
     n = mercY(b.getNorth()),
     s = mercY(b.getSouth()),
-    outside = map.getZoom() >= BLDG_MINZ;
+    outside = map.getZoom() >= buildingsFrom();
   let files = hdKeys()
     .map((k) => HD.files.get(k))
     .filter(Boolean);

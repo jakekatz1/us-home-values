@@ -16,7 +16,7 @@
 */
 
 const HAS_BUILDINGS = true; // false in the claude.ai version (too large to include there)
-const BLDG_MINZ = 11; // buildings appear from this zoom
+const buildingsFrom = () => 11 + later(); // buildings appear from this zoom (later: the detail slider, detail.js)
 const BLDG_KEEP = PHONE ? 3 : 16; // dot tiles kept in memory beyond those in view
 
 /*
@@ -40,7 +40,7 @@ const FP_MINZ = 15; // outlines replace the dots from this zoom, where there are
 const fpZoom = (B) => B.dots && map.getZoom() >= FP_MINZ;
 
 // is this view zoomed in enough, in a view with buildings?
-const wantBuildings = () => HAS_BUILDINGS && !!bkind() && map.getZoom() >= BLDG_MINZ;
+const wantBuildings = () => HAS_BUILDINGS && !!bkind() && map.getZoom() >= buildingsFrom();
 
 function bldgKeys(B = bkind()) {
   if (!B || !B.meta) return [];
@@ -101,7 +101,7 @@ async function loadBldgTile(B, k) {
       val,
       radius,
       uncertain: size.map((s) => (homes ? 0 : s >> 7)),
-      rental: homes ? size.map((s) => s >> 7) : null, // an apartment building: the value is per apartment
+      rental: homes ? size.map((s) => s >> 7) : null, // an apartment building: a typical apartment's value, as a condo
       col: new Uint8Array(4 * n),
       colSig: "",
       buf: null,
@@ -111,8 +111,9 @@ async function loadBldgTile(B, k) {
         return (this.hidden.get(i) ?? this.col[4 * i + 3]) > 22; // inside the highlighted range
       },
       info,
+      // for each apartment building, in order: what a landlord would pay per apartment (dotRecord)
+      landlord: homes ? new Uint16Array(ab.slice(HEADER + 8 * n)) : null,
       miss: homes ? B.meta.miss[k] : 0, // the typical miss here, in percent
-      missRent: homes ? B.meta.rent[k] : 0, // and for apartment buildings
       mix: folder === "m/",
     });
   } catch (e) {
@@ -286,6 +287,7 @@ const buildingDotLayer = {
     gl.uniform1f(this.u.opacity, Math.min(1, colorOpacity() + 0.3));
     gl.uniform1f(this.u.least, 1.4 * px);
     gl.uniform1f(this.u.most, DOT_MOST * px);
+    const every = drawEvery(); // 2 or 3 when the slider is on the fast side: skip through the numbers in the buffers
     for (const t of BLDG_DRAW) {
       const first = !t.buf;
       if (first) {
@@ -302,9 +304,19 @@ const buildingDotLayer = {
         }
       }
       t.buf.version = t.version;
+      if ((t.buf.every || 1) !== every) {
+        t.buf.every = every;
+        const read = (i, size, type, normalized, bytes) => {
+          gl.bindBuffer(gl.ARRAY_BUFFER, t.buf.b[i]);
+          gl.vertexAttribPointer(i, size, type, normalized, bytes * every, 0);
+        };
+        read(0, 2, gl.UNSIGNED_SHORT, true, 4);
+        read(1, 4, gl.UNSIGNED_BYTE, true, 4);
+        read(2, 1, gl.UNSIGNED_BYTE, false, 1);
+      }
       gl.uniformMatrix4fv(this.u.m, false, boxMatrix(matrix, t.box));
       gl.uniform1f(this.u.perMetre, ((512 * 2 ** map.getZoom()) / t.metres) * px);
-      gl.drawArrays(gl.POINTS, 0, t.n);
+      gl.drawArrays(gl.POINTS, 0, Math.ceil(t.n / every));
     }
     gl.bindVertexArray(null);
   },
@@ -423,7 +435,7 @@ function bldgInView() {
       for (let c = k > 3 && k < 255 ? k - 2 : 1; c > 0; c--) list.push(p); // a building counts once per home
     }
   }
-  // rentals are priced per apartment, so they only count where there is hardly anything else
+  // rentals aren't for sale one by one, so they only count where there is hardly anything else
   BLDG_RENTALS = out.length < 15 && rentals.length > out.length;
   return BLDG_RENTALS ? rentals : out;
 }
@@ -453,12 +465,13 @@ function buildingTip(point) {
   let t = null,
     i = -1,
     best = Infinity;
+  const every = drawEvery(); // only dots that are drawn
   for (const u of BLDG_DRAW) {
     const [x0, y0, x1, y1] = u.box,
       sx = (x1 - x0) / 65535,
       sy = (y1 - y0) / 65535;
     if (X < x0 || X > x1 || Y < y0 || Y > y1) continue;
-    for (let j = 0; j < u.n; j++) {
+    for (let j = 0; j < u.n; j += every) {
       if (isOff(u, j)) continue;
       const d = Math.hypot(x0 + u.xy[2 * j] * sx - X, y0 + u.xy[2 * j + 1] * sy - Y);
       if (d < best && d < Math.max(4 * unit, Math.min(DOT_MOST * Math.max(1, u.radius[j] / 88) * unit, (u.radius[j] * 0.25) / u.metres))) [best, t, i] = [d, u, j];
@@ -485,7 +498,8 @@ function dotRecord(t, i) {
     rental,
     beds: 0,
     sqft: 0,
-    miss: rental ? t.missRent : t.miss,
+    miss: rental ? 0 : t.miss,
+    landlord: rental ? BKINDS.value.read(t.landlord[t.rental.subarray(0, i).reduce((a, r) => a + r, 0)]) : 0,
   };
 }
 
@@ -513,11 +527,12 @@ function homeTipHtml(h) {
   ].filter(Boolean);
   return (
     tipTitle(title) +
-    tipRow(h.rental ? "Value per apartment" : many ? "Typical home here" : "Estimated value", "~" + short$(h.v)) +
+    tipRow(h.rental ? "Each, if sold as a condo" : many ? "Typical home here" : "Estimated value", "~" + short$(h.v)) +
+    (h.rental ? tipRow("Each, to a landlord", "~" + short$(h.landlord)) : "") +
     (facts.length ? tipNote(facts.join(" · ")) : "") +
     tipNote(
       (h.rental
-        ? "What the building would sell for, split by its apartments. A landlord’s price, usually well below a condo’s"
+        ? "This map’s own estimates. The color follows the condo price, learned from condos sold nearby"
         : "This map’s own estimate, not a Zestimate or an appraisal") +
         (h.miss ? `. Typically off by about ${h.miss}% in this area` : "") +
         (h.rough ? ". Rougher here: the county doesn’t publish home sizes or sale-based values" : ""),

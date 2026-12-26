@@ -13,12 +13,12 @@ os.makedirs(R+"/hb/tmp",exist_ok=True); t=tiles(CA,"tmp"); assert set(t)==set(M[
 for f in glob.glob(R+"/hb/tmp/*.wasm"): os.replace(f,R+"/hb/"+os.path.basename(f))
 os.rmdir(R+"/hb/tmp"); M["tiles"]=t; M["n"]=len(CA)
 def apt(c):
-    H=pd.read_parquet(f"tab2/apt_{c}.parquet"); H=H[np.isfinite(H.v)]; un=H.un.values.astype(int); r=np.clip(2.2*np.sqrt(un),4,60); return pd.DataFrame(dict(lon=H.lon.values,lat=H.lat.values,v=H.v.values,r=(np.round(r*2).clip(1,127).astype(np.uint8)|128),info=np.minimum(2+un,254).astype(np.uint8),un=un))
+    H=pd.read_parquet(f"tab2/aptc_{c}.parquet"); H=H[np.isfinite(H.v)&np.isfinite(H.vc)]; un=H.un.values.astype(int); r=np.clip(2.2*np.sqrt(un),4,60); return pd.DataFrame(dict(lon=H.lon.values,lat=H.lat.values,v=H.vc.values,v2=H.v.values,r=(np.round(r*2).clip(1,127).astype(np.uint8)|128),info=np.minimum(2+un,254).astype(np.uint8),un=un))
 def grow(D): n=np.where((D["info"]>3)&(D["info"]<255),D["info"].astype(int)-2,1); return D.assign(r=np.where(n>1,np.round(np.clip(np.maximum(D.r/2,2.2*np.sqrt(n)),3.5,60)*2),D.r).clip(1,127).astype(np.uint8))
 H={k:load(k) for k in GOOD}; all_=pd.concat([h[["lon","lat","v","typ","sq","st"]] for h in H.values()],ignore_index=True); P=load("phl"); co=pd.read_parquet("tab2/nycp.est.parquet"); co=co[co.known]; co["v"]=co.est; co["typ"]="p"
-A={c:apt(c) for c in("sf","la","sd")}; B={c:apt(c) for c in("nyc","ma")}
+A={c:apt(c) for c in("sf","la","sd","ma")}; B={c:apt(c) for c in("nyc",)}
 # the big ones first in the list so small ones stay on top? order is by longitude, so nothing to do
-cols=["lon","lat","v","r","info"]; M["r"]=tiles(pd.concat([grow(dots(all_)),grow(dots(L[["lon","lat","v","typ","sq","st"]])),*[a[cols] for a in A.values()]],ignore_index=True),"r"); M["x"]=tiles(pd.concat([grow(dots(P[["lon","lat","v","typ","sq","st"]])),grow(dots(co[["lon","lat","v","typ","sq","st"]])),*[a[cols] for a in B.values()]],ignore_index=True),"x")
+cols=["lon","lat","v","r","info","v2"]; M["r"]=tiles(pd.concat([grow(dots(all_)),grow(dots(L[["lon","lat","v","typ","sq","st"]])),*[a[cols] for a in A.values()]],ignore_index=True),"r"); M["x"]=tiles(pd.concat([grow(dots(P[["lon","lat","v","typ","sq","st"]])),grow(dots(co[["lon","lat","v","typ","sq","st"]])),*[a[cols] for a in B.values()]],ignore_index=True),"x")
 MS=json.load(open("miss.json")); AM=dict(sf=16,la=13,sd=14,nyc=29,ma=18); miss={}; rent={}
 def share(pre,G,ms,out):
     w={}
@@ -28,6 +28,6 @@ def share(pre,G,ms,out):
     for k,(a,b) in w.items(): out[pre+k]=int(a/b+.5)
 share("r/",H,MS,miss); share("x/",dict(phl=P),MS,miss)
 for k in M["x"]: miss.setdefault("x/"+k,13)
-share("r/",A,AM,rent); share("x/",B,AM,rent); M["miss"]=miss; M["rent"]=rent
+share("r/",A,AM,rent); share("x/",B,AM,rent); M["miss"]=miss; M.pop("rent",None)
 S=pd.read_json("web/stats.json",orient="index"); M["count"]={"homes":int(S.homes.sum()+len(L)+near.sum()+len(all_)),"apartments":int(sum(a.un.sum() for a in A.values())),"dots":int(M["n"]+sum(M["r"].values()))}; print(M["count"],{k:(len(a),int(a.un.sum())) for k,a in {**A,**B}.items()})
 json.dump(M,open(R+"/hb/meta.json","w"),separators=(",",":"))
